@@ -12,6 +12,8 @@
     --text: #e6edf3; --muted: #8b949e; --accent: #4C9AFF; --accent2: #36B37E;
   }
   * { box-sizing: border-box; }
+  ::selection { background: #2f6feb; color: #ffffff; }
+  .doc-card pre::selection, .doc-card pre *::selection { background: #2f6feb; color: #ffffff; }
   body {
     margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg); color: var(--text); height: 100vh; overflow: hidden;
@@ -55,6 +57,7 @@
     color: #0d1117; font-weight: 700; margin-bottom: 8px; }
   .detail .row { color: var(--muted); margin: 3px 0; }
   .detail .row b { color: var(--text); font-weight: 600; }
+  .hint { font-size: 11.5px; color: var(--muted); margin: -2px 0 12px; line-height: 1.45; }
   .controls { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
   .controls button { background: var(--panel2); color: var(--text); border: 1px solid var(--border);
     padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
@@ -129,13 +132,14 @@
     <div id="graph"></div>
     <aside class="sidebar">
       <h3>Legend</h3>
+      <div class="hint">Columns read left to right. Click a node to highlight its connections; click empty space to reset.</div>
       <div id="legend"></div>
       <h3 style="margin-top:22px">Selection</h3>
       <div class="detail" id="detail"><span class="empty">Click a node to inspect it.</span></div>
       <div class="controls">
-        <button id="btnPhysics">Toggle physics</button>
+        <button id="btnLabels">Show all relationship labels</button>
         <button id="btnFit">Fit to screen</button>
-        <button id="btnMentions">Toggle document links</button>
+        <button id="btnMentions">Show source documents</button>
       </div>
     </aside>
   </section>
@@ -176,7 +180,7 @@
 // keyword-weighted retrieval + neighbourhood expansion over the exported graph
 // to mirror what veritas/retrieval.py returns from Neo4j.
 // ===========================================================================
-let DATA = null, network = null, physicsOn = true, mentionsVisible = true;
+let DATA = null, network = null, nodesDS = null, edgesDS = null, mentionsVisible = false;
 
 const STOPWORDS = new Set(("a an the is are was were of to in on for and or with what who "
   + "which how does do use uses using expert experts about affect affects block blocks").split(" "));
@@ -210,36 +214,154 @@ function renderLegend() {
 }
 
 // ---- Graph view -----------------------------------------------------------
-function buildVisData() {
-  const nodes = DATA.nodes.map(n => ({
-    id: n.id, label: n.name, color: { background: n.color, border: "#0d1117" },
-    shape: n.shape === "database" ? "box" : n.shape, font: { color: "#e6edf3", size: 14 },
-    _type: n.label, size: n.label === "Document" ? 14 : 20,
+// Structured, lane-based layout: every entity type lives in its own column so
+// the reader can scan "Teams -> People -> Technologies -> Projects -> Decisions
+// & Issues" left to right. Positions are fixed (no physics) so the picture is
+// stable and reproducible. Clicking a node dims everything not connected to it.
+const LANES = [
+  { title: "TEAMS",              labels: ["Team"],               color: "#9F7AEA" },
+  { title: "PEOPLE",             labels: ["Person"],             color: "#4C9AFF" },
+  { title: "TECHNOLOGIES",       labels: ["Technology"],         color: "#36B37E" },
+  { title: "PROJECTS",           labels: ["Project"],            color: "#F5A623" },
+  { title: "DECISIONS & ISSUES", labels: ["Decision", "Issue"],  color: "#FF8B00" },
+];
+const LANE_GAP = 290, ROW_GAP = 82, DOC_ROW_Y_PAD = 150;
+let selectedId = null, showAllLabels = false, nodePos = {};
+
+function laneOf(label) { return LANES.findIndex(l => l.labels.includes(label)); }
+
+// Compute x/y for every node. Rows inside a lane are ordered by the average
+// vertical position of connected nodes (barycentre sweeps) to cut edge crossings.
+function computeLayout() {
+  const typed = DATA.edges.filter(e => e.relationship !== "MENTIONS");
+  const domain = DATA.nodes.filter(n => n.label !== "Document");
+  const byLane = LANES.map(l => domain.filter(n => l.labels.includes(n.label)));
+  const rank = {};                         // node id -> current row index
+  byLane.forEach(arr => arr.forEach((n, i) => rank[n.id] = i));
+  const y = id => rank[id] - (byLane[laneOf(DATA.nodes.find(n => n.id === id).label)].length - 1) / 2;
+
+  for (let pass = 0; pass < 4; pass++) {
+    byLane.forEach(arr => {
+      const score = n => {
+        const nb = typed.filter(e => e.source === n.id || e.target === n.id)
+          .map(e => e.source === n.id ? e.target : e.source);
+        return nb.length ? nb.reduce((s, id) => s + y(id), 0) / nb.length : y(n.id);
+      };
+      const scored = arr.map(n => [score(n), n]).sort((a, b) => a[0] - b[0]);
+      scored.forEach(([, n], i) => { rank[n.id] = i; arr[i] = n; });
+    });
+  }
+  const pos = {};
+  byLane.forEach((arr, li) => arr.forEach((n, i) => {
+    pos[n.id] = { x: li * LANE_GAP, y: (i - (arr.length - 1) / 2) * ROW_GAP };
   }));
-  const edges = DATA.edges
-    .filter(e => mentionsVisible || e.relationship !== "MENTIONS")
-    .map(e => ({
-      from: e.source, to: e.target, label: e.relationship,
-      arrows: "to", font: { color: "#8b949e", size: 10, strokeWidth: 0 },
-      color: { color: e.relationship === "MENTIONS" ? "#3a4150" : "#5a6478" },
-      dashes: e.relationship === "MENTIONS",
-    }));
+  // Documents sit in their own row beneath the graph.
+  const docs = DATA.nodes.filter(n => n.label === "Document");
+  const maxRows = Math.max(...byLane.map(a => a.length));
+  const docY = (maxRows / 2) * ROW_GAP + DOC_ROW_Y_PAD;
+  docs.forEach((d, i) => {
+    pos[d.id] = { x: ((LANES.length - 1) * LANE_GAP) * (i + 0.5) / docs.length, y: docY };
+  });
+  return pos;
+}
+
+function nodeStyle(n, state) {            // state: "normal" | "selected" | "dim"
+  const isDoc = n.label === "Document";
+  const bg = n.color;
+  return {
+    id: n.id, label: n.name, shape: "box", shapeProperties: { borderRadius: 8 },
+    margin: { top: 9, bottom: 9, left: 12, right: 12 },
+    x: nodePos[n.id].x, y: nodePos[n.id].y, fixed: true,
+    // Dark text on bright fills keeps every state readable (never white-on-white).
+    font: { color: isDoc ? "#0d1117" : "#0d1117", size: 14, face: "Segoe UI, Helvetica, Arial", bold: { color: "#0d1117" } },
+    color: {
+      background: bg,
+      border: state === "selected" ? "#ffffff" : bg,
+      highlight: { background: bg, border: "#ffffff" },
+      hover: { background: bg, border: "#ffffff" },
+    },
+    borderWidth: state === "selected" ? 4 : 1,
+    opacity: state === "dim" ? 0.18 : 1,
+    shadow: state === "selected" ? { enabled: true, color: bg, size: 18, x: 0, y: 0 } : false,
+  };
+}
+
+function edgeStyle(e, i, state) {         // state: "normal" | "active" | "dim"
+  const isMention = e.relationship === "MENTIONS";
+  const base = isMention ? "#4a5366" : "#7d8aa3";
+  return {
+    id: "e" + i, from: e.source, to: e.target, arrows: { to: { scaleFactor: 0.6 } },
+    label: (state === "active" || (showAllLabels && state === "normal")) ? e.relationship : "",
+    font: { color: "#e6edf3", size: 11, strokeWidth: 4, strokeColor: "#0d1117", align: "middle" },
+    color: { color: state === "active" ? "#4C9AFF" : base, opacity: state === "dim" ? 0.07 : (state === "active" ? 1 : 0.55) },
+    width: state === "active" ? 3 : 1.4,
+    dashes: isMention,
+    smooth: { type: "cubicBezier", forceDirection: "horizontal", roundness: 0.55 },
+  };
+}
+
+function connectedTo(id) {
+  const edgeIdx = new Set(), nodeIds = new Set([id]);
+  DATA.edges.forEach((e, i) => {
+    if (!mentionsVisible && e.relationship === "MENTIONS") return;
+    if (e.source === id || e.target === id) { edgeIdx.add(i); nodeIds.add(e.source); nodeIds.add(e.target); }
+  });
+  return { edgeIdx, nodeIds };
+}
+
+function buildVisData() {
+  const sel = selectedId ? connectedTo(selectedId) : null;
+  const nodes = DATA.nodes
+    .filter(n => mentionsVisible || n.label !== "Document")
+    .map(n => nodeStyle(n, !sel ? "normal" : n.id === selectedId ? "selected" : sel.nodeIds.has(n.id) ? "normal" : "dim"));
+  const edges = [];
+  DATA.edges.forEach((e, i) => {
+    if (!mentionsVisible && e.relationship === "MENTIONS") return;
+    edges.push(edgeStyle(e, i, !sel ? "normal" : sel.edgeIdx.has(i) ? "active" : "dim"));
+  });
   return { nodes, edges };
 }
 
-function renderGraph() {
-  const { nodes, edges } = buildVisData();
-  const container = document.getElementById("graph");
-  const options = {
-    physics: { enabled: true, barnesHut: { gravitationalConstant: -8000, springLength: 130 } },
-    interaction: { hover: true, tooltipDelay: 120 },
-    edges: { smooth: { type: "continuous" } },
-  };
-  network = new vis.Network(container, { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) }, options);
-  network.on("click", params => {
-    if (params.nodes.length) showDetail(params.nodes[0]);
+function drawLanes(ctx) {
+  const domain = DATA.nodes.filter(n => n.label !== "Document");
+  const maxRows = Math.max(...LANES.map(l => domain.filter(n => l.labels.includes(n.label)).length));
+  const top = -(maxRows / 2) * ROW_GAP - 20, height = maxRows * ROW_GAP + 40;
+  LANES.forEach((l, i) => {
+    const x = i * LANE_GAP - 105;
+    ctx.fillStyle = "rgba(255,255,255,0.025)"; ctx.strokeStyle = "rgba(255,255,255,0.07)";
+    ctx.beginPath(); ctx.roundRect(x, top - 34, 210, height + 34, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = l.color; ctx.font = "700 12px Segoe UI, Helvetica, Arial"; ctx.textAlign = "center";
+    ctx.fillText(l.title, i * LANE_GAP, top - 12);
   });
-  network.once("stabilizationIterationsDone", () => network.setOptions({ physics: false }));
+}
+
+function renderGraph() {
+  nodePos = computeLayout();
+  const { nodes, edges } = buildVisData();
+  nodesDS = new vis.DataSet(nodes); edgesDS = new vis.DataSet(edges);
+  const options = {
+    physics: false,
+    interaction: { hover: true, dragNodes: false, tooltipDelay: 120 },
+    layout: { improvedLayout: false },
+  };
+  network = new vis.Network(document.getElementById("graph"), { nodes: nodesDS, edges: edgesDS }, options);
+  network.on("beforeDrawing", drawLanes);
+  network.on("click", params => {
+    selectedId = params.nodes.length ? params.nodes[0] : null;
+    if (selectedId) showDetail(selectedId); else clearDetail();
+    refreshStyles();
+  });
+  network.fit({ animation: false });
+}
+
+// Restyle in place (keeps the camera where the user left it).
+function refreshStyles() {
+  const { nodes, edges } = buildVisData();
+  nodesDS.update(nodes); edgesDS.update(edges);
+}
+
+function clearDetail() {
+  document.getElementById("detail").innerHTML = '<span class="empty">Click a node to inspect it.</span>';
 }
 
 function showDetail(nodeId) {
@@ -351,9 +473,17 @@ document.querySelectorAll(".tab").forEach(tab => tab.onclick = () => {
 });
 document.getElementById("ragBtn").onclick = runRag;
 document.getElementById("ragQuery").addEventListener("keydown", e => { if (e.key === "Enter") runRag(); });
-document.getElementById("btnPhysics").onclick = () => { physicsOn = !physicsOn; network.setOptions({ physics: physicsOn }); };
+document.getElementById("btnLabels").onclick = e => {
+  showAllLabels = !showAllLabels;
+  e.target.textContent = showAllLabels ? "Hide relationship labels" : "Show all relationship labels";
+  refreshStyles();
+};
 document.getElementById("btnFit").onclick = () => network.fit({ animation: true });
-document.getElementById("btnMentions").onclick = () => { mentionsVisible = !mentionsVisible; renderGraph(); };
+document.getElementById("btnMentions").onclick = e => {
+  mentionsVisible = !mentionsVisible; selectedId = null; clearDetail();
+  e.target.textContent = mentionsVisible ? "Hide source documents" : "Show source documents";
+  renderGraph();
+};
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
