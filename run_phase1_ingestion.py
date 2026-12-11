@@ -15,6 +15,7 @@ Usage
     python run_phase1_ingestion.py
     python run_phase1_ingestion.py --dataset data/sample_enterprise_docs.json
     python run_phase1_ingestion.py --query "Who is an expert in SentenceTransformers?"
+    python run_phase1_ingestion.py --query "What blocks Project Atlas?" --answer
     python run_phase1_ingestion.py --no-embeddings   # skip embedding generation
 
 Configuration (Neo4j URI/credentials, extraction/embedding backends) is read
@@ -30,6 +31,7 @@ import sys
 from pathlib import Path
 
 from veritas.db import Neo4jConnection, Neo4jConnectionError
+from veritas.generation import AnswerGenerator
 from veritas.ingestion_pipeline import IngestionPipeline
 from veritas.retrieval import HybridRetriever, VectorIndexer
 from veritas.schema import bootstrap_schema
@@ -83,12 +85,19 @@ def print_graph_summary(conn: Neo4jConnection) -> None:
     print("=" * 60 + "\n")
 
 
-def run_demo_query(conn: Neo4jConnection, query: str) -> None:
-    """Run a single hybrid-retrieval query and pretty-print the subgraph."""
+def run_demo_query(conn: Neo4jConnection, query: str, answer: bool = False) -> None:
+    """Run one hybrid-retrieval query; optionally generate a cited LLM answer."""
     print(f"\n>>> Hybrid retrieval for: {query!r}\n")
     retriever = HybridRetriever(conn)
-    subgraph = retriever.retrieve(query, top_k=3, hops=2)
-    print(json.dumps(subgraph.to_dict(), indent=2))
+    payload = retriever.retrieve(query, top_k=3, hops=2).to_dict()
+    print(json.dumps(payload, indent=2))
+    if answer:
+        result = AnswerGenerator().generate(payload)
+        print(f"\n>>> Answer ({result.mode}, {result.model}, {result.latency_seconds:.1f}s):\n")
+        print(result.answer)
+        for ref in result.cited:
+            src = result.facts.get(ref) or result.passages.get(ref)
+            print(f"  [{ref}] {src}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -99,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--query", type=str, default=None, help="Optional hybrid-retrieval demo query."
+    )
+    parser.add_argument(
+        "--answer",
+        action="store_true",
+        help="With --query, also generate a cited natural-language answer (needs a running LLM).",
     )
     parser.add_argument(
         "--no-embeddings",
@@ -145,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
 
             # 6. Optional demo query
             if args.query:
-                run_demo_query(conn, args.query)
+                run_demo_query(conn, args.query, answer=args.answer)
 
     except Neo4jConnectionError as exc:
         logger.error("Database error: %s", exc)

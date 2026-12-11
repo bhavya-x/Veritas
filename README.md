@@ -68,6 +68,22 @@ All configuration is environment-driven (see `.env.example`). Key toggles:
 - `VERITAS_EMBEDDING_BACKEND` — `openai` or `sentence_transformers`
 - `VERITAS_EMBEDDING_DIMENSION` — must match the embedding model output
 
+## Answer Generation (Graph RAG)
+
+`veritas/generation.py` turns the retrieved subgraph (typed facts + source
+passages) into a short natural-language answer with inline citations
+(`[F1]` = graph fact, `[P1]` = document passage). It runs a free local model
+through [Ollama](https://ollama.com), or any OpenAI-compatible API.
+
+```bash
+brew install ollama && ollama pull llama3.2:3b   # one-time setup
+ollama serve                                      # keep running
+python run_phase1_ingestion.py --query "What blocks Project Atlas?" --answer
+```
+
+If no model is reachable the generator falls back to a deterministic answer
+built from the retrieved facts and labels it `facts-only`.
+
 ## Visual Dashboard (no Neo4j required)
 
 For a zero-setup visual walkthrough of the pipeline output, run the interactive
@@ -79,6 +95,9 @@ the Python standard library.
 python3 demo/serve_dashboard.py
 # opens http://127.0.0.1:8000/dashboard.html
 ```
+
+The **Graph RAG Query** tab answers questions with the local model (start
+`ollama serve` first) and shows clickable citations into the evidence.
 
 See [`demo/README.md`](demo/README.md) for details.
 

@@ -103,6 +103,21 @@
     border-radius: 4px; margin: 0 6px; }
   .triple .t { color: var(--accent2); font-weight: 600; }
   .empty { color: var(--muted); font-size: 13px; }
+  .llm-status { font-size: 12px; color: var(--muted); margin: -8px 0 16px; }
+  .llm-status .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:#8b949e; }
+  .llm-status .dot.ok { background: var(--accent2); } .llm-status .dot.bad { background: #FF5630; }
+  .answer-card { border-color: #2f6feb; background: linear-gradient(180deg,#14233f 0%, var(--panel) 100%); }
+  #answerBody { font-size: 16px; line-height: 1.6; }
+  .answer-meta { margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+  .cite { display:inline-block; font-size: 11px; font-weight:700; padding: 0 6px; margin: 0 2px; border-radius: 10px;
+    background: #2f6feb; color: #fff; cursor: pointer; }
+  .cite:hover { background: #4C9AFF; }
+  .ref { color: var(--accent); }
+  .warn { color: #ffb86b; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--border);
+    border-top-color: var(--accent); border-radius:50%; animation: spin .8s linear infinite; vertical-align:-2px; margin-right:8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .chunk.flash, .triple.flash { outline: 2px solid #2f6feb; }
   pre.json { background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 14px; font-size: 11.5px; color: #c9d1d9; overflow-x: auto;
     font-family: "SF Mono", Menlo, monospace; }
@@ -152,17 +167,23 @@
         <button id="ragBtn">Retrieve</button>
       </div>
       <div class="samples" id="samples"></div>
+      <div class="llm-status" id="llmStatus"></div>
       <div class="rag-result" id="ragResult">
+        <div class="rag-section answer-card" id="answerCard">
+          <h3>Answer</h3>
+          <div id="answerBody"></div>
+          <div id="answerMeta" class="answer-meta"></div>
+        </div>
         <div class="rag-section">
-          <h3>1 · Vector entry-point chunks (semantic search)</h3>
+          <h3>Evidence · supporting passages (<span class="ref">P</span>)</h3>
           <div id="ragChunks"></div>
         </div>
         <div class="rag-section">
-          <h3>2 · Retrieved subgraph (1–2 hop expansion)</h3>
+          <h3>Evidence · knowledge-graph facts (<span class="ref">F</span>)</h3>
           <div id="ragTriples"></div>
         </div>
         <div class="rag-section">
-          <h3>3 · Payload handed to the RAG generator (JSON)</h3>
+          <h3>Retrieved subgraph passed to the LLM (JSON)</h3>
           <pre class="json" id="ragJson"></pre>
         </div>
       </div>
@@ -195,7 +216,7 @@ async function boot() {
       + "and serve this folder (e.g. <code>python3 demo/serve_dashboard.py</code>). Error: " + e.message);
     return;
   }
-  renderStats(); renderLegend(); renderGraph(); renderDocs(); renderSamples();
+  renderStats(); renderLegend(); renderGraph(); renderDocs(); renderSamples(); loadLlmStatus();
 }
 
 function showBanner(html) { const b = document.getElementById("banner"); b.innerHTML = html; b.style.display = "block"; }
@@ -437,30 +458,77 @@ function expandSubgraph(entryChunks) {
   };
 }
 
-function runRag() {
+async function loadLlmStatus() {
+  const el = document.getElementById("llmStatus");
+  try {
+    const st = await (await fetch("/api/status")).json();
+    el.innerHTML = `<span class="dot ${st.llm_available ? "ok" : "bad"}"></span>`
+      + (st.llm_available ? `Language model ready: <b>${escapeHtml(st.model)}</b> (running locally)`
+                          : `Language model <b>${escapeHtml(st.model)}</b> is not reachable. Run <code>ollama serve</code>; answers fall back to retrieved facts.`);
+  } catch (e) {
+    el.innerHTML = '<span class="dot bad"></span>Answer generation needs the dashboard server: run <code>python3 demo/serve_dashboard.py</code>.';
+  }
+}
+
+// Turn "[F1]" / "[F1, P2]" markers into clickable badges that highlight the evidence.
+function renderAnswerText(text, valid) {
+  return escapeHtml(text).replace(/\[([^\]]+)\]/g, (m, inner) => {
+    const ids = inner.split(/[,\s]+/).filter(x => /^[FP]\d+$/.test(x));
+    return ids.length ? ids.map(id => valid.has(id)
+      ? `<span class="cite" data-ref="${id}">${id}</span>` : "").join("") : m;
+  });
+}
+
+function renderRetrieval(subgraph, facts, passages) {
+  const passageHtml = Object.entries(passages).map(([id, c]) =>
+    `<div class="chunk" id="ref-${id}"><div class="meta"><span class="cite">${id}</span> ${c.id} · <span class="score">score ${c.score}</span></div>${escapeHtml(c.text)}</div>`).join("");
+  document.getElementById("ragChunks").innerHTML = passageHtml || `<div class="empty">No matching passages.</div>`;
+  const factHtml = Object.entries(facts).map(([id, t]) =>
+    `<div class="triple" id="ref-${id}"><span class="cite">${id}</span><span class="h">${escapeHtml(t.head)}</span><span class="r">${t.relationship}</span><span class="t">${escapeHtml(t.tail)}</span></div>`).join("");
+  document.getElementById("ragTriples").innerHTML = factHtml || `<div class="empty">No connected facts found.</div>`;
+  document.getElementById("ragJson").textContent = JSON.stringify(subgraph, null, 2);
+}
+
+function wireCitations() {
+  document.querySelectorAll("#answerBody .cite").forEach(c => c.onclick = () => {
+    const target = document.getElementById("ref-" + c.dataset.ref);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("flash"); setTimeout(() => target.classList.remove("flash"), 1600);
+  });
+}
+
+async function runRag() {
   const query = document.getElementById("ragQuery").value.trim();
   if (!query) return;
-  const entryChunks = scoreChunks(query);
-  const { seedEntities, triples } = expandSubgraph(entryChunks);
-
+  const btn = document.getElementById("ragBtn"); btn.disabled = true;
   document.getElementById("ragResult").classList.add("show");
-
-  document.getElementById("ragChunks").innerHTML = entryChunks.length ? entryChunks.map(c =>
-    `<div class="chunk"><div class="meta">${c.id} · <span class="score">score ${c.score}</span></div>${escapeHtml(c.text)}</div>`
-  ).join("") : `<div class="empty">No matching chunks.</div>`;
-
-  document.getElementById("ragTriples").innerHTML = triples.length ? triples.map(t =>
-    `<div class="triple"><span class="h">${t.head}</span><span class="r">${t.relationship}</span><span class="t">${t.tail}</span></div>`
-  ).join("") : `<div class="empty">No connected facts found.</div>`;
-
-  const payload = {
-    query,
-    entry_chunks: entryChunks.map(c => ({ id: c.id, text: c.text, score: c.score, source_doc: c.document_id })),
-    seed_entities: seedEntities,
-    triples,
-    stats: { entry_chunks: entryChunks.length, seed_entities: seedEntities.length, triples: triples.length },
-  };
-  document.getElementById("ragJson").textContent = JSON.stringify(payload, null, 2);
+  document.getElementById("answerBody").innerHTML = '<span class="spinner"></span>Retrieving from the graph and generating an answer…';
+  document.getElementById("answerMeta").textContent = "";
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query }) });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const { subgraph, answer } = await res.json();
+    const valid = new Set([...Object.keys(answer.facts), ...Object.keys(answer.passages)]);
+    document.getElementById("answerBody").innerHTML = renderAnswerText(answer.answer, valid);
+    const parts = [answer.mode === "llm" ? `Generated by ${escapeHtml(answer.model)}` : "Language model unavailable: showing retrieved facts",
+                   `${answer.latency_seconds}s`, `${answer.cited.length} cited source${answer.cited.length === 1 ? "" : "s"}`];
+    document.getElementById("answerMeta").innerHTML = parts.join(" · ")
+      + (answer.warning ? `<div class="warn">${escapeHtml(answer.warning)}</div>` : "");
+    renderRetrieval(subgraph, answer.facts, answer.passages);
+    wireCitations();
+  } catch (e) {
+    // Static hosting without the API: still show retrieval, no generated answer.
+    const entryChunks = scoreChunks(query);
+    const { seedEntities, triples } = expandSubgraph(entryChunks);
+    const subgraph = { query, entry_chunks: entryChunks.map(c => ({ id: c.id, text: c.text, score: c.score, source_doc: c.document_id })),
+      seed_entities: seedEntities, triples };
+    document.getElementById("answerBody").innerHTML = '<span class="empty">Answer generation needs the dashboard server (<code>python3 demo/serve_dashboard.py</code>). Showing retrieval only.</span>';
+    renderRetrieval(subgraph,
+      Object.fromEntries(triples.slice(0, 14).map((t, i) => ["F" + (i + 1), t])),
+      Object.fromEntries(subgraph.entry_chunks.map((c, i) => ["P" + (i + 1), c])));
+  } finally { btn.disabled = false; }
 }
 
 // ---- Tabs + controls ------------------------------------------------------

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-21T05:13:39.332388+00:00",
+  "generated_at": "2026-12-11T16:05:19.362351+00:00",
   "dataset": "veritas_sample_enterprise_docs",
   "legend": {
     "Person": {
@@ -547,22 +547,22 @@
   ],
   "chunks": [
     {
-      "id": "doc::arch-update-atlas::chunk-0::1143a5be4b",
+      "id": "doc::arch-update-atlas::chunk-0::0d9eda4aff",
       "document_id": "doc::arch-update-atlas",
       "chunk_index": 0,
-      "text": "# Project Atlas - Architecture Update (Q3)\n\nAuthor: Priya Nair (Principal Engineer, Platform Team)\n\n## Summary\n\nProject Atlas is our new enterprise knowledge platform. Over the last quarter the Platform Team migrated Atlas from a monolithic Django service to a set of Python microservices. Priya Nair led the migration together with Marcus Feld, who owns the data ingestion service.\n\n## Key Technology Decisions\n\nWe adopted Neo4j as the primary graph store for Atlas because our access patterns are r"
+      "text": "# Project Atlas - Architecture Update (Q3)\n\nAuthor: Priya Nair (Principal Engineer, Platform Team)\n\n## Summary\n\nProject Atlas is our new enterprise knowledge platform. Over the last quarter the Platform Team migrated Atlas from a monolithic Django service to a set of Python microservices. Priya Nair led the migration together with Marcus Feld, who owns the data ingestion service.\n\n## Key Technology Decisions\n\nWe adopted Neo4j as the primary graph store for Atlas because our access patterns are"
     },
     {
-      "id": "doc::arch-update-atlas::chunk-1::5455f8a6f6",
+      "id": "doc::arch-update-atlas::chunk-1::c3cc8dbefb",
       "document_id": "doc::arch-update-atlas",
       "chunk_index": 1,
-      "text": "ted Neo4j as the primary graph store for Atlas because our access patterns are relationship-heavy. We use the neo4j Python driver for all data access. For semantic search we standardised on SentenceTransformers embeddings stored directly in Neo4j vector indexes.\n\nThe team also introduced LangChain to orchestrate the retrieval-augmented generation pipeline. Marcus Feld prototyped the extraction service using the LLMGraphTransformer component.\n\n## Decision Log\n\nDecision D-114: Adopt Neo4j as the s"
+      "text": "Neo4j as the primary graph store for Atlas because our access patterns are relationship-heavy. We use the neo4j Python driver for all data access. For semantic search we standardised on SentenceTransformers embeddings stored directly in Neo4j vector indexes.\n\nThe team also introduced LangChain to orchestrate the retrieval-augmented generation pipeline. Marcus Feld prototyped the extraction service using the LLMGraphTransformer component.\n\n## Decision Log\n\nDecision D-114: Adopt Neo4j as the"
     },
     {
-      "id": "doc::arch-update-atlas::chunk-2::f4ba397ca5",
+      "id": "doc::arch-update-atlas::chunk-2::c52bb6b7cb",
       "document_id": "doc::arch-update-atlas",
       "chunk_index": 2,
-      "text": "aphTransformer component.\n\n## Decision Log\n\nDecision D-114: Adopt Neo4j as the system of record for the knowledge graph. This decision affects Project Atlas directly and supersedes the earlier PostgreSQL proposal.\n\nDecision D-118: Use SentenceTransformers for embeddings in the near term to avoid external API dependencies, revisiting OpenAI embeddings once the budget is approved. This affects Project Atlas."
+      "text": "component.\n\n## Decision Log\n\nDecision D-114: Adopt Neo4j as the system of record for the knowledge graph. This decision affects Project Atlas directly and supersedes the earlier PostgreSQL proposal.\n\nDecision D-118: Use SentenceTransformers for embeddings in the near term to avoid external API dependencies, revisiting OpenAI embeddings once the budget is approved. This affects Project Atlas."
     },
     {
       "id": "doc::launch-email-atlas::chunk-0::0b78a0efa3",
@@ -571,10 +571,10 @@
       "text": "From: Priya Nair <priya.nair@example-corp.com>\nTo: engineering-all@example-corp.com\nSubject: Project Atlas Beta is Live\n\nHi everyone,\n\nI am thrilled to announce that Project Atlas has entered beta. The Platform Team has been working on this for two quarters and it is finally ready for internal users.\n\nAtlas is built on Neo4j and uses LangChain for its Graph RAG pipeline. Marcus Feld and Diana Okoro drove the ingestion and retrieval work respectively. Diana Okoro is our resident expert in Python"
     },
     {
-      "id": "doc::launch-email-atlas::chunk-1::f9d557544d",
+      "id": "doc::launch-email-atlas::chunk-1::3f499e5966",
       "document_id": "doc::launch-email-atlas",
       "chunk_index": 1,
-      "text": "n and retrieval work respectively. Diana Okoro is our resident expert in Python and SentenceTransformers, and she tuned the vector search layer.\n\nThe Data Platform Team owns Project Atlas going forward. If you want to contribute, Marcus Feld is coordinating onboarding.\n\nThanks to everyone involved.\n\nBest,\nPriya"
+      "text": "and retrieval work respectively. Diana Okoro is our resident expert in Python and SentenceTransformers, and she tuned the vector search layer.\n\nThe Data Platform Team owns Project Atlas going forward. If you want to contribute, Marcus Feld is coordinating onboarding.\n\nThanks to everyone involved.\n\nBest,\nPriya"
     },
     {
       "id": "doc::issue-atlas-ingestion::chunk-0::2debca82e0",

@@ -135,10 +135,24 @@ def _chunk_id(doc_id: str, index: int, text: str) -> str:
 
 
 def _chunk_text(text: str) -> list[str]:
-    """Sliding-window chunker (mirrors the pipeline fallback splitter)."""
-    step = max(1, CHUNK_SIZE - CHUNK_OVERLAP)
-    chunks = [text[i : i + CHUNK_SIZE].strip() for i in range(0, len(text), step)]
-    return [c for c in chunks if c]
+    """Overlapping chunker that only cuts on whitespace (never mid-word)."""
+    chunks: list[str] = []
+    start, n = 0, len(text)
+    while start < n:
+        end = min(start + CHUNK_SIZE, n)
+        if end < n:                                   # pull the cut back to a word boundary
+            cut = text.rfind(" ", start + CHUNK_SIZE // 2, end)
+            cut = max(cut, text.rfind("\n", start + CHUNK_SIZE // 2, end))
+            end = cut if cut > start else end
+        piece = text[start:end].strip()
+        if piece:
+            chunks.append(piece)
+        if end >= n:
+            break
+        nxt = max(end - CHUNK_OVERLAP, start + 1)     # step back for overlap, then forward to a word start
+        sp = text.find(" ", nxt, end)
+        start = sp + 1 if sp != -1 else end
+    return chunks
 
 
 def _find_aliases(text: str, aliases: tuple[str, ...]) -> bool:
