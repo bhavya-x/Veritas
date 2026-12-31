@@ -233,14 +233,27 @@ def detail(conn, source_id, revision_id=None) -> dict:
                     delta=dict(added=_facts(current - previous), removed=_facts(previous - current)))
 
 
-def review(conn, claim_id, status, actor) -> dict:
-    """Approve or reject a claim and audit each actual status change."""
+class StaleReview(ValueError):
+    """The source changed or another decision was recorded before this review."""
+
+
+def review(conn, claim_id, status, actor, expected_status=None) -> dict:
+    """Review a current claim; check any optimistic precondition under the write lock."""
     claim_id = _id(claim_id, 'claim_id')
     if status not in ('approved', 'rejected'):
         raise ValueError("status must be 'approved' or 'rejected'")
     actor = _text(actor, 'actor')
     with _transaction(conn, write=True):
-        # Capture the prior state and acquire the writer lock in one statement.
+        row = conn.execute('''SELECT c.status, p.revision_id, s.current_revision
+            FROM claims c JOIN passages p ON p.id=c.passage_id
+            JOIN revisions r ON r.id=p.revision_id JOIN sources s ON s.id=r.source_id
+            WHERE c.id=?''', (claim_id,)).fetchone()
+        if row is None:
+            raise KeyError(f'unknown claim: {claim_id}')
+        if (row['revision_id'] != row['current_revision']
+                or expected_status is not None and expected_status != row['status']):
+            raise StaleReview('The claim has changed. Reopen the current source before reviewing it.')
+        # Link the review event to the same revision as the cited claim.
         event = conn.execute("""INSERT INTO audit
             (action, actor, source_id, revision_id, claim_id, old_status, new_status)
             SELECT 'review', ?, r.source_id, r.id, c.id, c.status, ?

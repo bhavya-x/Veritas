@@ -286,12 +286,16 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
     def review(claim_id):
         if not 1 <= claim_id <= _SQLITE_MAX_ID:
             abort(404)
-        obj = _object({"status"})
+        obj = _object({"status"}, ("expected_status",))
         status = obj["status"]
-        if status not in ("approved", "rejected"):
+        expected = obj.get("expected_status")
+        if status not in ("approved", "rejected") or expected not in (None, 'pending', 'approved', 'rejected'):
             abort(400)
-        with database() as conn:
-            result = store.review(conn, claim_id, status, "operator")
+        try:
+            with database() as conn:
+                result = store.review(conn, claim_id, status, "operator", expected)
+        except store.StaleReview as exc:
+            return jsonify(error=str(exc)), 409
         return jsonify(result if result is not None else {"claim_id": claim_id, "status": status})
 
     @app.get("/api/impact")
