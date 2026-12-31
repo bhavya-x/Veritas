@@ -1,0 +1,4 @@
+# Runtime, source checkout; the checked-in requirements.txt is the resolved lock.
+Flask>=3.1.2,<4
+waitress>=3.0.2,<4
+pypdf>=6.4,<8; sys_platform == 'linux'

@@ -1,0 +1,16 @@
+.venv/
+venv/
+var/
+.env
+*.sqlite*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+artifacts/
+node_modules/
+playwright-report/
+test-results/
+.coverage
+htmlcov/
