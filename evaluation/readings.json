@@ -1,0 +1,671 @@
+{
+  "protocol": "ledger-seed-evidence-v1",
+  "metadata": {
+    "command": ".venv/bin/python evaluation/bench.py --rounds 8 --order-seed 12345",
+    "platform": {"os": "Darwin", "release": "24.3.0", "architecture": "arm64"},
+    "python": "CPython 3.13.15",
+    "sqlite": "3.53.1",
+    "sha256": {
+      "fixtures/corpus.json": "eb8745c7c88ebfb6310a31cae5178eae0f569d6876cb33b070a01798e530fdd8",
+      "evaluation/questions.json": "f620d1073219ec18dc9eb20d38df556581d14984336085e5bf06df9e4a471831",
+      "evaluation/bench.py": "b98f7a6dd8425cd50702cbc39b25c57d9c621f115c8bca71898e09d744ff1806",
+      "ledger/search.py": "96a8491972a8a075673f36fdf1f0c4a4f5d9febe9ee7ec8bd7b3f8f80c08cc1e",
+      "ledger/store.py": "5e55651c3c5f34bc4e554d280384a54c0755f282d12c70a25bf0f2ec5d3cf4ef",
+      "ledger/extraction.py": "7bfceba14b13953a6955eec50fcaa4c9c6c4689b0e586c7d3812a555cb79bc55"
+    },
+    "setup": {
+      "seed": "ledger.__main__._seed; new temporary file database",
+      "inserted": 12,
+      "skipped": 0,
+      "passages": 38,
+      "claim_statuses": {"pending": 19}
+    },
+    "k": 3,
+    "question_count": 32,
+    "warmup_rounds": 1,
+    "measured_rounds": 8,
+    "order_seed": 12345
+  },
+  "methodology": {
+    "pair": "Same frozen query verbatim, same seeded file and read-only connection, limit=3. Only search mode varies. No reranking, review edits, confidence threshold or model call.",
+    "labels": "questions.json was fixed from the fixture before running retrieval. Its gold lists enumerate sufficient alternatives; all members of any one list are required. See each basis and the ambiguity notes there.",
+    "support": "On answerable queries, hits = largest number retrieved from any single sufficient set; needed = its size (alternatives here are equal-sized). support_found_needed sums counts. Macro recall averages hits/needed per query. all_required_at_3 is the fraction with a complete set, ignoring order within the cutoff.",
+    "abstention": "Use the API flag. On negatives only an explicit abstention succeeds. A false_return includes returning related excerpts without the requested evidence; it does not imply a fabricated factual answer. On positives count false abstentions separately from partial and zero-support returns. Search exceptions are separate errors and earn no credit.",
+    "timing": "One warm-up pair per query, then seeded shuffled query order per round; run modes consecutively per query. Original query index plus round parity sets first mode, balanced per question over even rounds. perf_counter_ns around search only. Median and nearest-rank p95 pool completed measured calls per mode, including abstentions. Raw ns are in round order.",
+    "integrity": "Every citation resolves by passage ID to the current source/revision and one-based ordinal. Compare returned bounds and text to independently enumerated fixture paragraphs and slice the original body [start:end] in Python characters. Counts include repeat occurrences, not warm-up. Fail closed on drift or integrity failure.",
+    "raw": "Keys are fixed question IDs; passages are ordered [source_key, ordinal]. Stable results are stored once per mode, with all measured timings. support is [found, needed]. Search errors, if any, have null abstention and their class name."
+  },
+  "summary": {
+    "answerable": {
+      "n": 24,
+      "lexical": {
+        "support_found_needed": [22, 34],
+        "macro_support_recall": 0.7639,
+        "all_required_at_3": 0.625,
+        "complete": 15,
+        "partial": 7,
+        "returned_without_support": 2,
+        "false_abstention": 0,
+        "search_error": 0
+      },
+      "graph": {
+        "support_found_needed": [20, 34],
+        "macro_support_recall": 0.6458,
+        "all_required_at_3": 0.5833,
+        "complete": 14,
+        "partial": 3,
+        "returned_without_support": 0,
+        "false_abstention": 7,
+        "search_error": 0
+      }
+    },
+    "one_hop": {
+      "n": 8,
+      "lexical": {
+        "support_found_needed": [7, 9],
+        "macro_support_recall": 0.875,
+        "all_required_at_3": 0.875,
+        "complete": 7,
+        "partial": 0,
+        "returned_without_support": 1,
+        "false_abstention": 0,
+        "search_error": 0
+      },
+      "graph": {
+        "support_found_needed": [4, 9],
+        "macro_support_recall": 0.5,
+        "all_required_at_3": 0.5,
+        "complete": 4,
+        "partial": 0,
+        "returned_without_support": 0,
+        "false_abstention": 4,
+        "search_error": 0
+      }
+    },
+    "two_hop": {
+      "n": 8,
+      "lexical": {
+        "support_found_needed": [7, 17],
+        "macro_support_recall": 0.4167,
+        "all_required_at_3": 0.0,
+        "complete": 0,
+        "partial": 7,
+        "returned_without_support": 1,
+        "false_abstention": 0,
+        "search_error": 0
+      },
+      "graph": {
+        "support_found_needed": [8, 17],
+        "macro_support_recall": 0.4375,
+        "all_required_at_3": 0.25,
+        "complete": 2,
+        "partial": 3,
+        "returned_without_support": 0,
+        "false_abstention": 3,
+        "search_error": 0
+      }
+    },
+    "prose": {
+      "n": 8,
+      "lexical": {
+        "support_found_needed": [8, 8],
+        "macro_support_recall": 1.0,
+        "all_required_at_3": 1.0,
+        "complete": 8,
+        "partial": 0,
+        "returned_without_support": 0,
+        "false_abstention": 0,
+        "search_error": 0
+      },
+      "graph": {
+        "support_found_needed": [8, 8],
+        "macro_support_recall": 1.0,
+        "all_required_at_3": 1.0,
+        "complete": 8,
+        "partial": 0,
+        "returned_without_support": 0,
+        "false_abstention": 0,
+        "search_error": 0
+      }
+    },
+    "negative": {
+      "n": 8,
+      "lexical": {"correct_abstention": 1, "false_return": 7, "search_error": 0},
+      "graph": {"correct_abstention": 2, "false_return": 6, "search_error": 0}
+    }
+  },
+  "paired_complete_answerable_ids": {
+    "both": ["H01", "H03", "H05", "H08", "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08"],
+    "lexical_only": ["H02", "H04", "H06"],
+    "graph_only": ["T01", "T04"],
+    "neither": ["H07", "T02", "T03", "T05", "T06", "T07", "T08"]
+  },
+  "miss_ids": {
+    "lexical": {
+      "partial": ["T01", "T02", "T03", "T04", "T06", "T07", "T08"],
+      "returned_without_support": ["H07", "T05"],
+      "false_abstention": [],
+      "false_return": ["N01", "N02", "N03", "N04", "N05", "N06", "N07"],
+      "search_error": []
+    },
+    "graph": {
+      "partial": ["T02", "T03", "T08"],
+      "returned_without_support": [],
+      "false_abstention": ["H02", "H04", "H06", "H07", "T05", "T06", "T07"],
+      "false_return": ["N01", "N03", "N04", "N05", "N06", "N07"],
+      "search_error": []
+    }
+  },
+  "warm_latency": {
+    "lexical": {"completed_calls": 256, "median_ms": 0.1296, "p95_ms": 0.1925},
+    "graph": {"completed_calls": 256, "median_ms": 0.1669, "p95_ms": 0.3044}
+  },
+  "offset_round_trips": {
+    "lexical": {"checked_citation_occurrences": 728, "passed": 728, "distinct_passages": 33},
+    "graph": {"checked_citation_occurrences": 496, "passed": 496, "distinct_passages": 28}
+  },
+  "caveats": [
+    "Small hand-labeled fictional corpus and purposively balanced questions. Shared entities and passages make cases correlated. The README example is included. No independent annotator, held-out deployment sample or population inference.",
+    "Evidence coverage is not answer correctness. k=3 is a passage budget, not a document or path budget. Competing owner statements are evidence of disagreement. Seeded claims are pending; there are no review or revision changes.",
+    "Graph mode includes its own query interpretation, path search and excerpt fallback. This compares the two shipped modes, not the isolated effect of a traversal step. Paraphrases and unsupported requests remain in the denominator.",
+    "Local warm serial timings exclude setup, HTTP, generation and scoring. They vary with host load and caches; repeats measure latency, not additional independent questions."
+  ],
+  "results": {
+    "H01": {
+      "lexical": {
+        "passages": [["OPS-118", 3], ["OPS-118", 2], ["OPS-127", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [89250, 98583, 98125, 94083, 89084, 120041, 90375, 93500]
+      },
+      "graph": {
+        "passages": [["OPS-118", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [196625, 206125, 219667, 195416, 185958, 242584, 200625, 187000]
+      }
+    },
+    "H02": {
+      "lexical": {
+        "passages": [["REG-204", 4], ["INC-042", 2], ["OPS-118", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [113708, 120209, 115750, 115042, 114000, 125333, 112375, 120666]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 1],
+        "ns": [123791, 126792, 125792, 121250, 122042, 125458, 120500, 125917]
+      }
+    },
+    "H03": {
+      "lexical": {
+        "passages": [["ADR-023", 3], ["OPS-142", 2], ["ADR-023", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [92625, 97792, 93875, 96000, 114125, 95958, 93125, 91459]
+      },
+      "graph": {
+        "passages": [["ADR-023", 3], ["OPS-142", 2], ["ADR-023", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [113375, 123000, 119500, 118625, 138542, 127292, 115125, 128542]
+      }
+    },
+    "H04": {
+      "lexical": {
+        "passages": [["INC-042", 1], ["INC-057", 1], ["INC-042", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [111750, 120833, 114042, 118667, 116708, 120917, 111958, 138667]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 1],
+        "ns": [120167, 126583, 126083, 123042, 126458, 122542, 121541, 133834]
+      }
+    },
+    "H05": {
+      "lexical": {
+        "passages": [["OPS-118", 2], ["REG-204", 1], ["OPS-127", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [110083, 111959, 115417, 111292, 149416, 111750, 112167, 118625]
+      },
+      "graph": {
+        "passages": [["OPS-118", 2], ["REG-204", 1], ["OPS-127", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [133916, 144417, 137084, 167625, 153542, 143125, 134542, 148666]
+      }
+    },
+    "H06": {
+      "lexical": {
+        "passages": [["ADR-017", 1], ["ADR-023", 1], ["ADR-017", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [109875, 116666, 108958, 114459, 289833, 114875, 112292, 114292]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 1],
+        "ns": [118167, 122333, 127833, 118042, 228834, 119541, 128375, 117333]
+      }
+    },
+    "H07": {
+      "lexical": {
+        "passages": [["OPS-101", 4], ["REG-204", 4], ["OPS-101", 3]],
+        "abstained": false,
+        "outcome": "returned_without_support",
+        "support": [0, 2],
+        "ns": [183375, 183541, 183333, 182542, 184750, 183875, 194416, 212333]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 2],
+        "ns": [178458, 185166, 215333, 183583, 185000, 181166, 194083, 181500]
+      }
+    },
+    "H08": {
+      "lexical": {
+        "passages": [["INC-057", 2], ["INC-057", 1], ["REG-212", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [149291, 159625, 152667, 150875, 148167, 178791, 149250, 156959]
+      },
+      "graph": {
+        "passages": [["INC-057", 2], ["INC-057", 1], ["REG-212", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [180334, 189375, 179084, 175125, 181041, 206042, 182292, 182500]
+      }
+    },
+    "T01": {
+      "lexical": {
+        "passages": [["OPS-101", 4], ["OPS-101", 1], ["OPS-101", 3]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 3],
+        "ns": [104041, 110084, 103583, 107500, 124000, 109958, 103875, 106250]
+      },
+      "graph": {
+        "passages": [["OPS-101", 3], ["REG-204", 2], ["MEM-031", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [3, 3],
+        "ns": [294708, 312625, 304375, 304625, 393875, 319500, 296166, 294542]
+      }
+    },
+    "T02": {
+      "lexical": {
+        "passages": [["OPS-127", 3], ["OPS-127", 2], ["OPS-118", 1]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [115750, 117334, 114625, 114250, 271125, 118500, 114250, 110084]
+      },
+      "graph": {
+        "passages": [["OPS-127", 2]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [222291, 238708, 232583, 224708, 419875, 253292, 230542, 218791]
+      }
+    },
+    "T03": {
+      "lexical": {
+        "passages": [["REG-204", 1], ["REG-204", 3], ["REG-204", 2]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [137000, 140167, 143375, 135333, 141542, 139834, 134167, 139375]
+      },
+      "graph": {
+        "passages": [["REG-204", 1], ["REG-204", 3], ["REG-204", 2]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [160959, 173625, 167208, 164209, 164041, 170458, 158292, 174084]
+      }
+    },
+    "T04": {
+      "lexical": {
+        "passages": [["INC-057", 2], ["INC-057", 3], ["OPS-127", 3]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [124917, 124917, 136833, 120958, 124666, 118042, 122084, 116625]
+      },
+      "graph": {
+        "passages": [["INC-057", 3], ["REG-228", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [2, 2],
+        "ns": [313209, 363958, 360708, 327375, 320167, 311583, 317416, 296291]
+      }
+    },
+    "T05": {
+      "lexical": {
+        "passages": [["INC-042", 1], ["INC-057", 2], ["OPS-118", 3]],
+        "abstained": false,
+        "outcome": "returned_without_support",
+        "support": [0, 2],
+        "ns": [111708, 109375, 113750, 108042, 111292, 112250, 119667, 110000]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 2],
+        "ns": [104583, 103291, 101292, 105583, 99083, 112750, 99292, 105041]
+      }
+    },
+    "T06": {
+      "lexical": {
+        "passages": [["OPS-142", 2], ["REG-204", 1], ["MEM-031", 2]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [116500, 120750, 122667, 121541, 117875, 141584, 115959, 119208]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 2],
+        "ns": [112500, 112541, 115375, 109334, 112292, 118375, 110042, 110500]
+      }
+    },
+    "T07": {
+      "lexical": {
+        "passages": [["ADR-017", 2], ["REG-204", 1], ["ADR-017", 1]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [127958, 131958, 138000, 140667, 132167, 131417, 129167, 129791]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "false_abstention",
+        "support": [0, 2],
+        "ns": [119125, 126916, 125708, 128167, 123417, 125709, 120791, 122834]
+      }
+    },
+    "T08": {
+      "lexical": {
+        "passages": [["MEM-031", 2], ["INC-042", 1], ["REG-204", 1]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [164459, 186167, 166500, 169084, 172792, 173750, 166000, 176542]
+      },
+      "graph": {
+        "passages": [["MEM-031", 2], ["INC-042", 1], ["REG-204", 1]],
+        "abstained": false,
+        "outcome": "partial",
+        "support": [1, 2],
+        "ns": [186458, 191500, 184000, 183417, 191834, 187166, 186750, 226250]
+      }
+    },
+    "P01": {
+      "lexical": {
+        "passages": [["ADR-017", 2], ["OPS-101", 2], ["OPS-101", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [133208, 136625, 136583, 133792, 138875, 137416, 139500, 154917]
+      },
+      "graph": {
+        "passages": [["ADR-017", 2], ["OPS-101", 2], ["OPS-101", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [157458, 163709, 159250, 163500, 159875, 170792, 159375, 163000]
+      }
+    },
+    "P02": {
+      "lexical": {
+        "passages": [["ADR-017", 2], ["ADR-017", 3], ["OPS-118", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [127541, 122875, 118750, 121375, 120167, 125833, 131167, 128792]
+      },
+      "graph": {
+        "passages": [["ADR-017", 2], ["ADR-017", 3], ["OPS-118", 3]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [159542, 150959, 148041, 163166, 172584, 153875, 164167, 151541]
+      }
+    },
+    "P03": {
+      "lexical": {
+        "passages": [["REG-212", 3], ["INC-042", 3], ["INC-042", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [123125, 122042, 122459, 119583, 121541, 121666, 135500, 128792]
+      },
+      "graph": {
+        "passages": [["REG-212", 3], ["INC-042", 3], ["INC-042", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [140125, 143208, 141875, 142750, 138833, 147667, 153542, 160125]
+      }
+    },
+    "P04": {
+      "lexical": {
+        "passages": [["INC-042", 3], ["INC-042", 1], ["OPS-101", 4]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [192792, 190584, 192541, 200041, 192917, 210667, 189333, 193625]
+      },
+      "graph": {
+        "passages": [["INC-042", 3], ["INC-042", 1], ["OPS-101", 4]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [226375, 213500, 222583, 220792, 224791, 225917, 221666, 215750]
+      }
+    },
+    "P05": {
+      "lexical": {
+        "passages": [["OPS-118", 2], ["OPS-127", 2], ["OPS-101", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [316000, 165166, 171250, 171000, 230834, 169958, 173583, 173750]
+      },
+      "graph": {
+        "passages": [["OPS-118", 2], ["OPS-127", 2], ["OPS-101", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [195083, 186791, 201000, 190209, 223667, 193166, 182917, 192917]
+      }
+    },
+    "P06": {
+      "lexical": {
+        "passages": [["OPS-142", 3], ["OPS-142", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [121834, 128500, 122375, 140167, 122416, 129792, 125458, 130875]
+      },
+      "graph": {
+        "passages": [["OPS-142", 3], ["OPS-142", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [151458, 150292, 155125, 161500, 149291, 151209, 154417, 158625]
+      }
+    },
+    "P07": {
+      "lexical": {
+        "passages": [["REG-228", 3], ["OPS-118", 3], ["REG-228", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [143958, 138833, 158792, 144959, 151333, 141458, 175375, 144708]
+      },
+      "graph": {
+        "passages": [["REG-228", 3], ["OPS-118", 3], ["REG-228", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [161166, 163167, 177500, 186291, 172875, 168584, 197834, 177875]
+      }
+    },
+    "P08": {
+      "lexical": {
+        "passages": [["REG-204", 3], ["REG-212", 2], ["ADR-023", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [133625, 137209, 129875, 142209, 129250, 134125, 129208, 132541]
+      },
+      "graph": {
+        "passages": [["REG-204", 3], ["REG-212", 2], ["ADR-023", 2]],
+        "abstained": false,
+        "outcome": "complete",
+        "support": [1, 1],
+        "ns": [168167, 164416, 179042, 164334, 162000, 164667, 168334, 160458]
+      }
+    },
+    "N01": {
+      "lexical": {
+        "passages": [["REG-204", 2], ["INC-042", 3], ["OPS-101", 3]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [172500, 168875, 181708, 179333, 170333, 171375, 194000, 169833]
+      },
+      "graph": {
+        "passages": [["REG-204", 2], ["INC-042", 3], ["OPS-101", 3]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [197834, 203541, 213209, 227834, 196667, 205084, 209625, 223792]
+      }
+    },
+    "N02": {
+      "lexical": {
+        "passages": [["REG-204", 4], ["OPS-118", 3], ["OPS-127", 3]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [89500, 91958, 134250, 88875, 94250, 91041, 90959, 94708]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "correct_abstention",
+        "ns": [160916, 166958, 290667, 165542, 171958, 168000, 166208, 169792]
+      }
+    },
+    "N03": {
+      "lexical": {
+        "passages": [["OPS-142", 3], ["OPS-118", 3], ["OPS-142", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [133500, 140584, 137500, 132750, 135250, 144458, 170292, 132333]
+      },
+      "graph": {
+        "passages": [["OPS-142", 3], ["OPS-118", 3], ["OPS-142", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [158583, 174125, 165209, 165250, 161000, 174542, 183000, 164625]
+      }
+    },
+    "N04": {
+      "lexical": {
+        "passages": [["MEM-031", 3], ["ADR-017", 2], ["ADR-017", 3]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [146083, 168166, 150542, 172750, 154459, 152791, 148916, 156959]
+      },
+      "graph": {
+        "passages": [["MEM-031", 3], ["ADR-017", 2], ["ADR-017", 3]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [177542, 190583, 184458, 199167, 193667, 182125, 184167, 184084]
+      }
+    },
+    "N05": {
+      "lexical": {
+        "passages": [["ADR-023", 3], ["INC-057", 3], ["INC-042", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [150833, 158042, 144125, 142416, 141083, 141916, 141125, 138792]
+      },
+      "graph": {
+        "passages": [["ADR-023", 3], ["INC-057", 3], ["INC-042", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [168708, 194667, 167750, 182708, 168625, 170125, 168750, 166791]
+      }
+    },
+    "N06": {
+      "lexical": {
+        "passages": [["OPS-127", 3], ["OPS-127", 2], ["REG-204", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [145042, 158625, 148709, 156959, 155959, 163292, 146833, 157083]
+      },
+      "graph": {
+        "passages": [["OPS-127", 3], ["OPS-127", 2], ["REG-204", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [177041, 184292, 181333, 180000, 183375, 186875, 175667, 193375]
+      }
+    },
+    "N07": {
+      "lexical": {
+        "passages": [["REG-228", 3], ["OPS-142", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [124542, 126375, 126208, 124292, 129500, 124750, 126708, 122584]
+      },
+      "graph": {
+        "passages": [["REG-228", 3], ["OPS-142", 2]],
+        "abstained": false,
+        "outcome": "false_return",
+        "ns": [141042, 149167, 144500, 149542, 144791, 149334, 143125, 144625]
+      }
+    },
+    "N08": {
+      "lexical": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "correct_abstention",
+        "ns": [54458, 55125, 61416, 61959, 52083, 60417, 53042, 57792]
+      },
+      "graph": {
+        "passages": [],
+        "abstained": true,
+        "outcome": "correct_abstention",
+        "ns": [81625, 73333, 94416, 77500, 72834, 75625, 84375, 76333]
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "protocol": "ledger-seed-evidence-v1",
+  "k": 3,
+  "unit": "[fixture source key, one-based nonblank paragraph ordinal]; the header counts as paragraph 1.",
+  "label_policy": "Each inner list in gold is one sufficient set of passages. All passages within it are required; any one complete alternative is sufficient. An empty outer list means the requested fact is absent from this corpus. Gold concerns evidence, not generated wording or the truth of pending claims.",
+  "ambiguities": [
+    "Ownership questions ask what is recorded, not who really owns a service. H07 and T01 require both accounts of Relay ownership; the memo does not settle whether the transfer is permanent. T01 uses the documented example query, not a novel blind test.",
+    "For a join, naming the endpoint is insufficient. Require the paragraph establishing the link as well as the paragraph establishing the answer. Treat 'dependency' as direct unless the question explicitly follows another link.",
+    "P01 permits two independently sufficient passages. For P05 a description of normal screen contents does not establish the outage behavior. Specific-value negatives require the value asked for; a related procedure or unresolved question is not evidence for it."
+  ],
+  "questions": [
+    {"id":"H01","kind":"one_hop","query":"Who owns Tideboard?","gold":[[["OPS-118",3]]],"basis":"The rota names Dev Patel."},
+    {"id":"H02","kind":"one_hop","query":"What does Relay use to store its receipts?","gold":[[["REG-204",4]]],"basis":"The technology named for Relay is Postgres; the same paragraph discusses receipt replay."},
+    {"id":"H03","kind":"one_hop","query":"Which system did Lantern retire?","gold":[[["ADR-023",2]]],"basis":"The replacement statement names Signal Cards. The document header alone does not name them."},
+    {"id":"H04","kind":"one_hop","query":"Which open incident blocks Relay?","gold":[[["INC-042",2]]],"basis":"The blocking statement identifies INC-042; the other open issue concerns Customs Desk."},
+    {"id":"H05","kind":"one_hop","query":"Which service depends directly on Tideboard?","gold":[[["OPS-127",2]]],"basis":"Harbor Desk depends on Tideboard. Tideboard's own Relay link points the other way."},
+    {"id":"H06","kind":"one_hop","query":"Which architecture decision affects Relay?","gold":[[["ADR-017",2]]],"basis":"The paragraph explicitly links ADR-017 to Relay."},
+    {"id":"H07","kind":"one_hop","query":"The paperwork names more than one owner for Relay. Whose names should I put side by side?","gold":[[["REG-204",2],["MEM-031",2]]],"basis":"Inez Soto in the register and Arun Rao in the memo are separate claims; neither paragraph names both."},
+    {"id":"H08","kind":"one_hop","query":"Which desk is held up by the narrow-paper printer issue?","gold":[[["INC-057",2]]],"basis":"The printer fault and its blocked entity, Customs Desk, are in one paragraph."},
+
+    {"id":"T01","kind":"two_hop","query":"Who owns the dependency of Kestrel?","gold":[[["OPS-101",3],["REG-204",2],["MEM-031",2]]],"basis":"Kestrel depends on Relay. Require that bridge and both competing recorded owners, Inez Soto and Arun Rao."},
+    {"id":"T02","kind":"two_hop","query":"What does the dependency of Harbor Desk depend on?","gold":[[["OPS-127",2],["OPS-118",2]]],"basis":"Harbor Desk points to Tideboard, which points to Relay."},
+    {"id":"T03","kind":"two_hop","query":"Who looks after the journal service on which Relay relies?","gold":[[["REG-204",3],["REG-212",2]]],"basis":"The register identifies Flint as the dependency and journal recovery point. Its recovery instructions name Sol Marin."},
+    {"id":"T04","kind":"two_hop","query":"Who owns the dependency of Customs Desk?","gold":[[["INC-057",3],["REG-228",2]]],"basis":"Customs Desk depends on Copper Index, whose registry names Eli Ward."},
+    {"id":"T05","kind":"two_hop","query":"Which incident blocks the dependency of Tideboard?","gold":[[["OPS-118",2],["INC-042",2]]],"basis":"The arrivals note supplies the Relay link; the incident paragraph names INC-042 as the blocker."},
+    {"id":"T06","kind":"two_hop","query":"What did the service Noor Vale is responsible for replace?","gold":[[["OPS-142",2],["ADR-023",2]]],"basis":"The maintenance rota links Noor Vale to Lantern; the architecture record names Signal Cards as the predecessor."},
+    {"id":"T07","kind":"two_hop","query":"What software does the service affected by ADR-017 use?","gold":[[["ADR-017",2],["REG-204",4]]],"basis":"The decision identifies Relay. Its service register identifies Postgres as the software it uses."},
+    {"id":"T08","kind":"two_hop","query":"The weekend memo assigns Arun Rao a service. Which incident is holding that service up?","gold":[[["MEM-031",2],["INC-042",2]]],"basis":"The memo-specific assignment identifies Relay; INC-042 blocks it. The question does not ask whether Arun is its sole owner."},
+
+    {"id":"P01","kind":"prose","query":"What event allows an occupied transfer slot to be freed?","gold":[[["OPS-101",3]],[["ADR-017",2]]],"basis":"The handover says the event receipt releases the slot; the decision independently says an explicit receipt frees it. Either suffices."},
+    {"id":"P02","kind":"prose","query":"Why did the board reject releasing a slot on a timer?","gold":[[["ADR-017",3]]],"basis":"Only the discarded-alternative paragraph explains that a timer cannot distinguish a lost receipt from a delayed train."},
+    {"id":"P03","kind":"prose","query":"Where is the paper checkpoint log kept?","gold":[[["REG-212",3]]],"basis":"The location is a violet folder beside the control desk."},
+    {"id":"P04","kind":"prose","query":"Before acknowledging a missed receipt, which two records should station operations reconcile?","gold":[[["INC-042",3]]],"basis":"The interim procedure names both records, the journal and the platform log, in one passage."},
+    {"id":"P05","kind":"prose","query":"The feed just went down. What will passengers still see on the station screens?","gold":[[["OPS-118",2]]],"basis":"The arrivals note specifies the last confirmed arrival when the feed is unavailable. OPS-127 describes normal briefing contents, not outage behavior."},
+    {"id":"P06","kind":"prose","query":"What colour is the envelope holding the replacement serial labels?","gold":[[["OPS-142",3]]],"basis":"The envelope is vermilion. The cupboard in the preceding paragraph is for spare parts."},
+    {"id":"P07","kind":"prose","query":"During a scheduled catalogue freeze, what can the team consult offline?","gold":[[["REG-228",3]]],"basis":"The brass ledger is explicitly the offline reference."},
+    {"id":"P08","kind":"prose","query":"What has to be in hand before Flint recovery can go ahead?","gold":[[["REG-212",2]]],"basis":"The recovery paragraph requires both the signed shift checklist and the most recent complete checkpoint."},
+
+    {"id":"N01","kind":"negative","query":"How many seconds does Relay wait before retrying a station receipt?","gold":[],"basis":"The register mentions a retry but gives no interval."},
+    {"id":"N02","kind":"negative","query":"Who owns Postgres?","gold":[],"basis":"Postgres is used by Relay. The corpus names no owner of Postgres."},
+    {"id":"N03","kind":"negative","query":"What is the serial number printed on the first replacement label?","gold":[],"basis":"The envelope contains labels; none of the serial values are given."},
+    {"id":"N04","kind":"negative","query":"On which date did the release chair approve a permanent Relay transfer?","gold":[],"basis":"The chair still has to confirm the scope of the transfer. There is no approval date."},
+    {"id":"N05","kind":"negative","query":"Which platform code was printed on the lamp at North Quay?","gold":[],"basis":"The index preserves codes and the station is named elsewhere, but no code for such a lamp is supplied."},
+    {"id":"N06","kind":"negative","query":"Which tram departs first after the Harbor Desk briefing?","gold":[],"basis":"Tram timetables are explicitly outside the briefing's scope; no departure is identified."},
+    {"id":"N07","kind":"negative","query":"Where is the spare key to the brass ledger stored?","gold":[],"basis":"The ledger is named; a key and its location are not."},
+    {"id":"N08","kind":"negative","query":"Who composed the lunar opera?","gold":[],"basis":"Out-of-domain control: no opera or composer is identified."}
+  ]
+}
