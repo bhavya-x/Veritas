@@ -57,6 +57,35 @@ def _paragraphs(body: str) -> list[tuple[int, int]]:
     return spans
 
 
+FWD_BLOCK = re.compile(r"(?is)-{2,}\s*forwarded message\s*-{2,}\s*\n(.*?)\n\s*\n(.*)$|begin forwarded message:\s*\n(.*?)\n\s*\n(.*)$")
+
+
+def _unwrap_forward(item: Item, emails: dict) -> None:
+    """A member forwarding a vendor's mail: accept it because of the member, attribute it to the vendor."""
+    if item.kind != "email" or not item.body:
+        return
+    m = FWD_BLOCK.search(item.body)
+    if not m:
+        return
+    head, inner = (m.group(1), m.group(2)) if m.group(1) is not None else (m.group(3), m.group(4))
+    fm = re.search(r"(?im)^from:\s*(.+)$", head)
+    if not fm:
+        return
+    from email.utils import parseaddr, parsedate_to_datetime
+    name, addr = parseaddr(fm.group(1))
+    item.meta = {**item.meta, "forwarded_by": item.author_email, "forwarded_by_name": item.author_name}
+    if addr and addr.lower() not in emails:
+        item.author_name, item.author_email = name or addr, addr.lower()
+    dm = re.search(r"(?im)^date:\s*(.+)$", head)
+    if dm:
+        try:
+            d = parsedate_to_datetime(dm.group(1).strip())
+            item.occurred_at = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            pass
+    item.body = inner.strip()
+
+
 def ingest(item: Item, connection_id: int, conn, index: Index | None = None) -> dict:
     connection = db.one("select * from connections where id = %s", (connection_id,), conn=conn)
     if not connection or not connection["enabled"]:
@@ -65,6 +94,8 @@ def ingest(item: Item, connection_id: int, conn, index: Index | None = None) -> 
     club = db.one("select address, settings from club where id = 1", conn=conn) or {"address": None, "settings": {}}
     emails, phones = _members(conn)
     trusted = {s.lower() for s in (club["settings"] or {}).get("trusted_senders", [])}
+    _unwrap_forward(item, emails)
+    forwarder = emails.get((item.meta.get("forwarded_by") or "").lower())
 
     # Who wrote it
     author = emails.get((item.author_email or "").lower())
@@ -96,7 +127,7 @@ def ingest(item: Item, connection_id: int, conn, index: Index | None = None) -> 
         existing = db.one("select * from sources where connection_id = %s and external_id = %s", (connection_id, item.external_id), conn=conn)
 
     # A chat export dropped in again: add only what is new
-    if existing and messages is not None:
+    if existing and messages is not None and item.kind == "chat":
         return _append_messages(existing, messages, item, conn, index, masked_all)
     if existing and existing["body_hash"] == fp:
         return {"status": "unchanged", "source_id": existing["id"]}
@@ -114,8 +145,10 @@ def ingest(item: Item, connection_id: int, conn, index: Index | None = None) -> 
             return {"status": "duplicate", "source_id": row["id"], "duplicate_of": dup["id"], "title": dup["title"]}
 
     # Unknown senders wait in quarantine when they arrive on their own
-    quarantined = item.live and outsider and (item.author_email or "").lower() not in trusted \
-        and (item.author_email or "").split("@")[-1].lower() not in trusted
+    known_sender = bool(item.author_email) and bool(db.one(
+        "select 1 from sources where lower(author_email) = %s and status = 'active' limit 1", ((item.author_email or "").lower(),), conn=conn))
+    quarantined = item.live and outsider and not forwarder and not known_sender \
+        and (item.author_email or "").lower() not in trusted and (item.author_email or "").split("@")[-1].lower() not in trusted
 
     org_name = item.organisation
     if outsider and not org_name:
@@ -303,6 +336,13 @@ def _file_passages(source_id, version, body, messages, item: Item, conn, index: 
         db.run("""update facts set level = %s, is_money = case when kind = 'contact' then false else %s end
                   where source_id = %s and not level_override and level <> 'personal'""", (lvl, agg["money"], source_id), conn=conn)
     title = item.title
+    # Old history does not need checking line by line; only recent money and future deadlines come to review.
+    recent = (datetime.now(timezone.utc) - item.occurred_at).days <= 90
+    if deadline_facts:
+        deadline_facts = [r["id"] for r in db.all("""select id from facts where id = any(%s)
+                          and coalesce(due_date, date_value) >= current_date - 7""", (deadline_facts,), conn=conn)]
+    if not recent:
+        money_facts = []
     if money_facts:
         db.run("insert into reviews (kind, reason, source_id, fact_id) values ('money', %s, %s, %s)",
                (f"Check {len(money_facts)} amount{'s' if len(money_facts) > 1 else ''} read from “{title}”.", source_id, money_facts[0]), conn=conn)

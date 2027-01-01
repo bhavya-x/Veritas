@@ -4,12 +4,12 @@
 <div class="narrow" style="max-width:860px">
 <div class="page-head">
   <p class="eyebrow">Review</p>
-  <h1>{% if items %}{{ items|length }} thing{{ 's' if items|length != 1 }} to check{% else %}All clear{% endif %}</h1>
+  <h1>{% if queue %}{{ queue|length }} thing{{ "s" if queue|length != 1 }} to check{% else %}All clear{% endif %}</h1>
   <p>Routine things are filed automatically. Only disagreements, money, deadlines, unknown senders and doubtful readings come here.
     Keys: <kbd>j</kbd>/<kbd>k</kbd> move, then the key shown on each button. <kbd>s</kbd> skips.</p>
 </div>
 {% if not allowed %}<p class="muted">Review is done by the core committee and team leads.</p>{% endif %}
-{% for r in items %}
+{% for r in queue %}
 <section class="rv" data-review="{{ r.id }}" tabindex="-1">
   <div class="row" style="justify-content:space-between"><span class="eyebrow" style="margin:0">{{ {'conflict':'Disagreement','money':'Money','deadline':'Deadlines','unsure':'Not sure','merge':'Same thing?','quarantine':'Unknown sender','instruction':'Ignored instruction'}[r.kind] }}</span>
     <span class="small muted">{{ r.created_at|d }}</span></div>

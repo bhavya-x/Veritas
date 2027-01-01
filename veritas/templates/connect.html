@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Connect{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:820px">
+<p class="eyebrow">Connect</p>
+{% if kind == 'google' %}
+  <h1>Club mail, Drive, Sheets, Calendar and Meet</h1>
+  <p class="lead serif" style="font-size:1.15rem">One small script runs inside the club's own Google account and pushes new items here within about a minute. Nobody's personal inbox is read.</p>
+  <div class="notice small">Why a script: it runs as the club account itself, so there is no OAuth app to get verified and no access that expires every week. Google shows an “unverified app” warning once, because it is your own script. Choose <em>Advanced → Go to Veritas bridge</em>.</div>
+  <h2>Steps</h2>
+  <ol class="serif">
+    <li>Sign in to <strong>script.google.com</strong> as the club account{% if club.address %} ({{ club.address }}){% endif %} and create a new project named “Veritas bridge”.</li>
+    <li>Replace <code>Code.gs</code> with <a href="/connect/files/Code.gs">this file</a>. In Project Settings, tick “Show appsscript.json” and paste <a href="/connect/files/appsscript.json">this manifest</a>.</li>
+    <li>Project Settings → Script properties. Add:
+      <table class="data" style="margin:.6rem 0"><tr><th>Property</th><th>Value</th></tr>
+        <tr><td><code>VERITAS_URL</code></td><td><code>{{ base }}</code></td></tr>
+        <tr><td><code>VERITAS_TOKEN</code></td><td>{% if manage %}<code>{{ conns.club_mail.secret }}</code>{% else %}<span class="muted">shown to the committee and the admin</span>{% endif %}</td></tr>
+        <tr><td><code>DRIVE_FOLDER_IDS</code></td><td>IDs of the folders to watch, comma separated (the part after <code>/folders/</code> in the link). Optional.</td></tr>
+        <tr><td><code>MEET_FOLDER_ID</code></td><td>The “Meet Recordings” folder, if your Google edition makes transcripts. Optional.</td></tr>
+        <tr><td><code>CALENDAR_ID</code></td><td>Leave empty for the club account's main calendar.</td></tr>
+      </table></li>
+    <li>Choose the function <code>install</code> and press Run. Accept the permissions. That's all: it now runs every minute.</li>
+  </ol>
+  <h2>What it reads, and the real limits</h2>
+  <ul class="facts">
+    <li>Mail sent, CC'd or forwarded to the club account, with attachments up to 8 MB each. Mail from unknown senders waits in quarantine here until the committee lets it in.</li>
+    <li>Files in the chosen Drive folders, including later edits. Sheets are read row by row exactly as displayed.</li>
+    <li>Calendar events from two months back to eight months ahead, and their later changes.</li>
+    <li>Google's limits for a free gmail.com account: scripts started by a trigger may run 90 minutes a day in total; 20,000 mail reads and 20,000 web requests a day; 100 outgoing mail recipients a day, which caps answers by mail. A run that finds nothing takes about a second, so checking every minute uses roughly half the daily allowance.</li>
+    <li>If this server is asleep (free hosting), the script wakes it and retries the next minute. Nothing is lost: the script only moves its bookmark forward after the server has accepted the items.</li>
+  </ul>
+  {% if conns.club_mail %}<p class="small muted">Club mail connection: {{ 'on' if conns.club_mail.enabled else 'off' }}{% if conns.club_mail.simulated %} · <span class="tag sim">Simulated</span>{% endif %} · last push {{ conns.club_mail.last_sync_at|when if conns.club_mail.last_sync_at else 'never' }}</p>{% endif %}
+{% elif kind == 'telegram' %}
+  <h1>Telegram bot</h1>
+  {% include "_connect_telegram.html" ignore missing %}
+{% elif kind == 'extension' %}
+  <h1>Browser side panel</h1>
+  {% include "_connect_extension.html" ignore missing %}
+{% elif kind in ('slack', 'discord') %}
+  <h1>{{ kind|capitalize }}</h1>
+  {% include "_connect_chat.html" ignore missing %}
+{% elif kind == 'ai' %}
+  <h1>Your own AI assistant</h1>
+  {% include "_connect_ai.html" ignore missing %}
+{% endif %}
+</div>
+{% endblock %}

@@ -12,11 +12,12 @@ MONTHS = {m: i for i, names in enumerate([
     ("dec", "december")], start=1) for m in names}
 _MON = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
 
+N = r"\d(?:[\d,]*\d)?(?:\.\d+)?"
 AMOUNT = re.compile(
-    r"(?:₹|\bRs\.?|\bINR|\brs\.?)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|K|lakhs?|lacs?|L)\b)?(?:\s?/-)?"
-    r"|\b\d[\d,]*(?:\.\d+)?\s?(?:k|K)\b(?![\w-])"
-    r"|\b\d[\d,]*(?:\.\d+)?\s?(?:rupees|rupaye|रुपये|lakhs?|lacs?)\b"
-    r"|\b\d[\d,]{2,}(?:\.\d+)?\s?/-"
+    rf"(?:₹|\bRs\.?|\bINR|\brs\.?)\s?{N}(?:\s?(?:k|K|lakhs?|lacs?|L)\b)?(?:\s?/-)?"
+    rf"|\b{N}\s?(?:k|K)\b(?![\w-])"
+    rf"|\b{N}\s?(?:rupees|rupaye|रुपये|lakhs?|lacs?)\b"
+    rf"|\b\d(?:[\d,]*\d){{2,}}(?:\.\d+)?\s?/-"
 )
 
 DATE = re.compile(

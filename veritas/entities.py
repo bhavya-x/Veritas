@@ -124,9 +124,9 @@ class Index:
                 if r["kind"] != kind and not ({r["kind"], kind} <= {"vendor", "sponsor"}):
                     continue
                 other = key.split()
-                y1, y2 = re.search(r"(19|20)\d{2}$", n), re.search(r"(19|20)\d{2}$", key)
-                if y1 and y2 and y1.group(0) != y2.group(0):
-                    continue
+                y1, y2 = re.search(r"(19|20)\d{2}$", n), re.search(r"(19|20)\d{2}$", r["name"])
+                if (y1 or y2) and (not y1 or not y2 or y1.group(0) != y2.group(0)):
+                    continue            # Circuit Sprint 2026 and 2027 are different events
                 # every token of the shorter name starts a token of the longer one, in order
                 short, long_ = (tokens, other) if len(tokens) <= len(other) else (other, tokens)
                 it = iter(long_)

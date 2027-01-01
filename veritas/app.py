@@ -387,8 +387,8 @@ def review(request: Request):
     if r:
         return r
     if not v.can_review():
-        return render(request, "review.html", {"items": [], "allowed": False})
-    return render(request, "review.html", {"items": memory.review_queue(v, limit=25), "allowed": True})
+        return render(request, "review.html", {"queue": [], "allowed": False})
+    return render(request, "review.html", {"queue": memory.review_queue(v, limit=25), "allowed": True})
 
 
 @app.post("/review/{rid}")
@@ -721,6 +721,30 @@ def ideas(request: Request, q: str = ""):
         return r
     from .features import past_attempts
     return render(request, "ideas.html", {"q": q, "found": past_attempts(v, q) if q.strip() else []})
+
+
+@app.get("/connect/{kind}", response_class=HTMLResponse)
+def connect_page(request: Request, kind: str):
+    v, r = need(request)
+    if r:
+        return r
+    real = base_person(request)
+    manage = real.core or real.is_admin
+    conns = {c["kind"]: c for c in db.all("select kind, secret, enabled, simulated, status, last_sync_at from connections")}
+    base = os.environ.get("VERITAS_PUBLIC_URL") or str(request.base_url).rstrip("/")
+    return render(request, "connect.html", {"kind": kind, "manage": manage, "conns": conns, "base": base,
+                                            "bot": os.environ.get("TELEGRAM_BOT_USERNAME")})
+
+
+@app.get("/connect/files/{name}")
+def connect_file(request: Request, name: str):
+    v, r = need(request)
+    if r:
+        return r
+    files = {"Code.gs": HERE.parent / "integrations/apps-script/Code.gs", "appsscript.json": HERE.parent / "integrations/apps-script/appsscript.json"}
+    if name not in files:
+        return not_there(request)
+    return Response(files[name].read_text(), media_type="text/plain; charset=utf-8")
 
 
 # ------------------------------------------------------------------ settings (admin)

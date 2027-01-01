@@ -12,9 +12,19 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://veritas@127.0.0.1:55
 _pool: ConnectionPool | None = None
 
 
+def _close():
+    if _pool is not None:
+        try:
+            _pool.close(timeout=1)
+        except Exception:
+            pass
+
+
 def pool() -> ConnectionPool:
     global _pool
     if _pool is None:
+        import atexit
+        atexit.register(_close)
         _pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=int(os.environ.get("DB_POOL", "8")),
                                kwargs={"row_factory": dict_row, "autocommit": False}, open=True)
     return _pool
