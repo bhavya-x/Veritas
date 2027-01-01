@@ -1,0 +1,21 @@
+.veritas-pop { position: absolute; z-index: 2147483000; width: 370px; background: #fffdf8; color: #1c1b19; border: 1px solid #c3bba9; border-radius: 8px;
+  box-shadow: 0 10px 30px -12px rgba(40,30,10,.35); font: 13px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+.veritas-pop .vp-head { font-weight: 600; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #635f57; padding: 8px 10px; border-bottom: 1px solid #d8d2c4; }
+.veritas-pop .vp-opt { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #efebe1; background: #fffdf8; padding: 8px 10px; cursor: pointer; color: #1c1b19; font: inherit; }
+.veritas-pop .vp-opt:hover, .veritas-pop .vp-opt:focus { background: #e2ece6; }
+.veritas-pop .vp-v { display: block; font: 600 18px/1.2 Georgia, serif; }
+.veritas-pop .vp-l { display: block; color: #3d3a35; }
+.veritas-pop .vp-s { display: block; color: #635f57; font-size: 12px; }
+.veritas-pop .vp-s a { color: #1d5646; }
+.veritas-pop .vp-d { color: #a3410f; font-size: 11px; text-transform: uppercase; }
+.veritas-pop .vp-none, .veritas-pop .vp-foot { padding: 8px 10px; color: #635f57; font-size: 12px; }
+.veritas-check { margin: 6px 0 8px; border: 1px solid #c3bba9; border-left: 4px solid #a3410f; background: #fffdf8; color: #1c1b19; border-radius: 6px; padding: 8px 10px;
+  font: 13px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.veritas-check .vc-head { font-weight: 600; margin-bottom: 4px; }
+.veritas-check .vc-w { margin: 4px 0; }
+.veritas-check .vc-w.restricted b { color: #9b2335; }
+.veritas-check .vc-w.disagrees b { color: #a3410f; }
+.veritas-check a { color: #1d5646; }
+.veritas-check .vc-actions { display: flex; gap: 8px; margin-top: 6px; }
+.veritas-check button { font: 500 13px sans-serif; padding: 5px 10px; border-radius: 5px; border: 1px solid #c3bba9; background: #fff; color: #1c1b19; cursor: pointer; }
+.veritas-check .vc-send { background: #1d5646; border-color: #1d5646; color: #fff; }

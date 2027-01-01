@@ -284,3 +284,13 @@ create table if not exists memory_version (
   n bigint not null default 0
 );
 insert into memory_version (id, n) values (1, 0) on conflict do nothing;
+
+create table if not exists api_tokens (
+  id serial primary key,
+  person_id int not null references people(id) on delete cascade,
+  kind text not null,              -- panel | mcp
+  label text not null,
+  token_hash text not null unique,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);

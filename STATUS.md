@@ -20,6 +20,11 @@ Run: `./run.sh` → http://127.0.0.1:8000. Tests: `.venv/bin/python -m pytest -q
 - Drive/Sheet edits create a new version; removed figures are kept as history. Chat exports dropped in again add only new messages.
 - Review only asks about recent money and future deadlines; old history is filed without questions. `scripts/simulate_bridge.py` pushes mail exactly as the script would, marked simulated.
 
+## Works (stage 3)
+- Chrome side panel (`extension/`, MV3): icon or Ctrl/Cmd+Shift+Y on any site, right-click “Ask Veritas about …”, ask box with sources, status and level, copy context. Signs in with a personal panel token (`/connect/extension`), so it sees what that member sees.
+- Gmail help (off until switched on; reads only the draft): type `??` for the value, its source and date, one click inserts it. Before sending, a quiet check holds the mail when a figure differs from the record, or a restricted figure is addressed to a member not cleared for it or to someone outside the club. Suggestions while typing are a separate switch, off by default.
+- Verified in Chromium on a mock compose window (`scripts/check_gmail.py`); not yet run inside real Gmail.
+
 ## Simulated
 - Club mail, Drive, Calendar, Telegram and Meetings cards in the demo are marked Simulated: demo items were filed as if they came that way.
 - Google sign-in is implemented but needs a client ID; the demo uses a labelled demo sign-in.

@@ -60,7 +60,6 @@ def _startup():
     db.migrate()
     if os.environ.get("VERITAS_WORKER", "1") == "1":
         jobs.start_worker()
-    from . import bridge  # noqa: F401  (registers intake routes)
 
 
 # ------------------------------------------------------------------ session and viewer
@@ -732,7 +731,9 @@ def connect_page(request: Request, kind: str):
     manage = real.core or real.is_admin
     conns = {c["kind"]: c for c in db.all("select kind, secret, enabled, simulated, status, last_sync_at from connections")}
     base = os.environ.get("VERITAS_PUBLIC_URL") or str(request.base_url).rstrip("/")
-    return render(request, "connect.html", {"kind": kind, "manage": manage, "conns": conns, "base": base,
+    tokens = db.all("select id, kind, label, created_at, last_used_at from api_tokens where person_id = %s order by id desc", (real.person_id,))
+    return render(request, "connect.html", {"kind": kind, "manage": manage, "conns": conns, "base": base, "tokens": tokens,
+                                            "new_token": request.session.pop("new_token", None),
                                             "bot": os.environ.get("TELEGRAM_BOT_USERNAME")})
 
 
@@ -888,3 +889,6 @@ def sw():
 def healthz():
     db.one("select 1")
     return {"ok": True, "version": db.version()}
+
+
+from . import api, bridge  # noqa: E402,F401  (intake and API routes)

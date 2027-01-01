@@ -1,0 +1,25 @@
+<p class="lead serif" style="font-size:1.15rem">Ask the club's memory from any page. In Gmail, type <kbd>??</kbd> where you have forgotten a figure, and get a quiet check before you send.</p>
+<h2>1. Install</h2>
+<ol class="serif">
+  <li><a class="btn small" href="/connect/extension.zip">Download the panel</a> and unzip it.</li>
+  <li>In Chrome open <code>chrome://extensions</code>, switch on <em>Developer mode</em>, choose <em>Load unpacked</em> and pick the <code>veritas-panel</code> folder.</li>
+  <li>Pin it. The icon or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> on a Mac) opens the panel on any site. Right-click selected text and choose <em>Ask Veritas</em>.</li>
+</ol>
+<h2>2. Connect it as you</h2>
+<p>The panel signs in with a token tied to you, so it sees exactly what you see here.</p>
+{% if new_token %}
+  <div class="notice"><strong>Your new panel token</strong> (shown once):<br><code style="word-break:break-all">{{ new_token }}</code><br>Club address: <code>{{ base }}</code></div>
+{% endif %}
+<form method="post" action="/connect/extension/token"><button class="primary">Create a panel token</button></form>
+{% if tokens %}
+<table class="data" style="margin-top:1rem"><thead><tr><th>Token</th><th>Created</th><th>Last used</th><th></th></tr></thead><tbody>
+{% for t in tokens %}<tr><td>{{ t.label }} <span class="tag plain">{{ t.kind }}</span></td><td class="small">{{ t.created_at|when }}</td><td class="small">{{ t.last_used_at|when if t.last_used_at else 'never' }}</td>
+<td><form method="post" action="/connect/tokens/{{ t.id }}/revoke"><button class="small danger">Revoke</button></form></td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+<h2>What it reads</h2>
+<ul class="facts">
+  <li>Nothing, until you ask. The panel reads a page only when you press “Ask about the selected text” or use the right-click menu.</li>
+  <li>Gmail help is off until you switch it on in the panel's settings. Then it reads only the draft you are writing: the sentence before <kbd>??</kbd>, and the figures, dates and recipients when you press Send.</li>
+  <li>Suggestions while typing are a separate switch, also off by default.</li>
+</ul>
