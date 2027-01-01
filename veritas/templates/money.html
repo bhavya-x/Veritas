@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Money{% endblock %}
+{% block body %}
+<div class="wiki">
+  {% include "_side.html" %}
+  <article class="page">
+    <p class="eyebrow">Money</p>
+    <h1>All amounts</h1>
+    <p class="lead">Every figure exactly as written in its source. Figures are never added up or converted here; totals appear only where someone wrote one.</p>
+    {% for g in groups %}
+      <h2>{% if g.slug %}<a href="/wiki/{{ g.slug }}">{{ g.name }}</a>{% else %}{{ g.name }}{% endif %}</h2>
+      {{ m.value_rows(g.groups) }}
+    {% endfor %}
+    <h2>Sources</h2>
+    <ul class="refs" style="list-style:none;padding:0">
+      {% for sid, rs in refs|groupby('source_id') %}{% set r = rs[0] %}<li><a href="/source/{{ sid }}">{{ r.title }}</a> · {{ r.origin }} · {{ r.at|d }} {{ m.level(r.level) }}<br><span class="nums">{% for x in rs %}<a href="/source/{{ sid }}?p={{ x.passage_id }}#p{{ x.passage_id }}" data-ref="{{ sid }}:{{ x.passage_id }}" aria-label="Source {{ x.n }}">{{ x.n }}</a>{% endfor %}</span></li>{% endfor %}
+    </ul>
+  </article>
+</div>
+{% endblock %}

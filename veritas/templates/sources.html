@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Sources{% endblock %}
+{% block body %}
+<div class="page-head"><p class="eyebrow">Sources</p><h1>Where the memory reads from</h1>
+<p>Connect once; each connection can be switched off on its own. Removing one forgets everything that came from it.</p></div>
+
+<div class="grid-cards">
+{% for c in conns %}
+  <section class="card conn">
+    <div class="row" style="justify-content:space-between">
+      <h3>{{ c.label }}</h3>
+      {% if c.status == 'removed' %}<span class="status-dot off">Removed</span>
+      {% elif not c.enabled %}<span class="status-dot off">Off</span>
+      {% elif c.simulated %}<span class="status-dot sim">Simulated</span>
+      {% elif c.status == 'connected' %}<span class="status-dot on">Connected</span>
+      {% elif c.kind in ('bulk','capture','whatsapp') %}<span class="status-dot on">Ready</span>
+      {% else %}<span class="status-dot off">Not connected</span>{% endif %}
+    </div>
+    <p class="reads">{{ descr.get(c.kind, '') }}</p>
+    <div class="stats"><span>{{ c['items'] }} item{{ 's' if c['items'] != 1 }}</span>{% if c.quarantined %}<span>{{ c.quarantined }} waiting in quarantine</span>{% endif %}
+      <span>Last: {{ c.last_sync_at|when if c.last_sync_at else 'never' }}</span><span>Default {{ m.level(c.default_level) }}</span></div>
+    {% if c.simulated %}<p class="small"><span class="tag sim">Simulated</span> Demo items were filed as if they came this way. Nothing is connected to a real account.</p>{% endif %}
+    {% if c.last_error %}<p class="notice warn small">{{ c.last_error }}</p>{% endif %}
+    {% if can_manage %}
+    <div class="actions">
+      {% if c.kind in ('club_mail','drive','calendar','meetings') %}<a class="btn small" href="/connect/google">How to connect</a>{% endif %}
+      {% if c.kind == 'telegram' %}<a class="btn small" href="/connect/telegram">How to connect</a>{% endif %}
+      {% if c.kind in ('slack','discord') %}<a class="btn small" href="/connect/{{ c.kind }}">How to connect</a>{% endif %}
+      <form method="post" action="/connections/{{ c.id }}/toggle" class="inline"><button class="small">{{ 'Pause' if c.enabled else 'Switch on' }}</button></form>
+      {% if c['items'] %}
+        {% if request.query_params.get('confirm') == c.id|string %}
+          <form method="post" action="/connections/{{ c.id }}/forget" class="inline"><input type="hidden" name="confirm" value="forget"><button class="danger small">Yes, forget {{ c['items'] }} items</button></form>
+        {% else %}
+          <form method="post" action="/connections/{{ c.id }}/forget" class="inline"><button class="danger small">Remove and forget</button></form>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+{% endfor %}
+</div>
+
+<h2>Import old material</h2>
+<form method="post" action="/import" enctype="multipart/form-data" class="drop" id="drop">
+  <p><strong>Drop a zip, a folder or files here</strong></p>
+  <p class="small muted">Mail (.eml), WhatsApp and Telegram exports, spreadsheets (read row by row), Word, PDF, Markdown, calendar files, meeting transcripts. Photos and recordings wait for the model.</p>
+  <input type="file" name="files" multiple id="files" webkitdirectory-optional>
+  <div class="row" style="justify-content:center;margin-top:.8rem"><button class="primary">Import</button></div>
+</form>
+{% if imports %}<p class="small muted" style="margin-top:.6rem">Recent imports: {% for j in imports %}<a href="/import/{{ j.id }}">#{{ j.id }} {{ j.status }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+
+<h2>Recently filed</h2>
+<table class="data">
+  <thead><tr><th>Item</th><th>From</th><th>When</th><th>Facts</th><th>Level</th></tr></thead>
+  <tbody>
+  {% for s in recent %}
+  <tr><td><a href="/source/{{ s.id }}">{{ s.title }}</a>{% if s.flags.masked %}<div class="item-meta">Masked: {{ s.flags.masked|join(', ') }}</div>{% endif %}{% if s.flags.instructions %}<div class="item-meta">Contained an instruction — ignored</div>{% endif %}</td>
+    <td class="small">{{ s.origin }}</td><td class="small">{{ s.occurred_at|d }}</td><td>{{ s.nfacts }}</td><td>{{ m.level(s.level) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

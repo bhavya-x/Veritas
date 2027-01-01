@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Model and usage{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+  <p class="eyebrow">Settings</p>
+  <h1>The club's model key</h1>
+  <p class="muted">One key for the whole club. Members never see or need it. Without a key, search, reading and every page still work from exact passages.</p>
+  <div class="card">
+    <p><strong>Status:</strong> {% if st.configured %}<span class="status-dot on">Key set ({{ st.key_hint }}{% if st.from_env %}, from the server environment{% endif %})</span>{% else %}<span class="status-dot off">No key — using the rule-based reader</span>{% endif %}</p>
+    <p><strong>This month:</strong> {{ st.calls }} calls, {{ '{:,}'.format(st.input_tokens) }} tokens in, {{ '{:,}'.format(st.output_tokens) }} out, about ${{ '%.2f'|format(st.spent_usd) }} of a ${{ '%.2f'|format(st.cap_usd) }} cap.
+      {% if st.over_cap %}<strong style="color:var(--disputed)">Cap reached: model work is paused and queued.</strong>{% endif %}</p>
+    <form method="post" action="/settings/model" class="stack">
+      <div><label for="k">Gemini API key</label><input id="k" type="password" name="api_key" placeholder="{{ 'Leave blank to keep the current key · type - to remove' if st.configured else 'Paste the key from Google AI Studio' }}" autocomplete="off"></div>
+      <div class="row">
+        <div style="flex:1"><label for="tier">Tier</label><select id="tier" name="tier"><option value="free" {% if st.tier == 'free' %}selected{% endif %}>Free — dummy data only; Core material never sent</option><option value="paid" {% if st.tier == 'paid' %}selected{% endif %}>Paid — Google does not use the data</option></select></div>
+        <div style="width:10rem"><label for="cap">Monthly cap (USD)</label><input id="cap" type="number" step="0.5" min="0" name="cap_usd" value="{{ st.cap_usd }}"></div>
+      </div>
+      <details><summary class="small muted">Provider (for companies)</summary>
+        <div class="row" style="margin-top:.6rem">
+          <div style="flex:1"><label for="prov">Provider</label><select id="prov" name="provider"><option value="gemini">Gemini</option><option value="openai" {% if st.provider == 'openai' %}selected{% endif %}>OpenAI-compatible endpoint</option><option value="none" {% if st.provider == 'none' %}selected{% endif %}>None</option></select></div>
+          <div style="flex:1"><label for="mdl">Model</label><input id="mdl" type="text" name="model" value="{{ st.model }}"></div>
+        </div>
+        <div style="margin-top:.6rem"><label for="bu">Base URL (OpenAI-compatible only)</label><input id="bu" type="text" name="base_url" value="{{ st.base_url or '' }}"></div>
+      </details>
+      <button class="primary">Save</button>
+    </form>
+    <div class="notice warn small"><strong>About the free tier:</strong> Google may use what is sent on the free tier to improve its products, and people may review it. Use it only with dummy data. On the free tier this app never sends Core or Personal material to the model; it stays stored and searchable here.</div>
+  </div>
+  {% if waiting %}<h2>Queue</h2><table class="data"><thead><tr><th>Job</th><th>Status</th><th>Note</th></tr></thead><tbody>{% for j in waiting %}<tr><td>#{{ j.id }}</td><td>{{ j.status }}</td><td class="small">{{ j.error or '' }}{% if j.status == 'waiting' %} · resumes {{ j.run_after|when }}{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  <h2>Usage</h2>
+  <table class="data"><thead><tr><th>Day</th><th>Purpose</th><th>Model</th><th>Calls</th><th>Tokens in / out</th><th>Cost</th></tr></thead><tbody>
+  {% for u in usage %}<tr><td>{{ u.day|d }}</td><td>{{ u.purpose }}</td><td class="small">{{ u.model }}</td><td>{{ u.calls }}</td><td>{{ u.inp }} / {{ u.outp }}</td><td>${{ '%.4f'|format(u.cost) }}</td></tr>{% else %}<tr><td colspan="6" class="empty">No model calls yet.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

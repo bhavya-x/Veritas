@@ -1,0 +1,14 @@
+# Name (nicknames) <email> — post
+Rohan Deshmukh (Ro) <rohan.deshmukh@students.example.edu> — President
+Aditi Kulkarni (Adu) <aditi.kulkarni@students.example.edu> — Treasurer
+Meera Iyer <meera.iyer@students.example.edu> — General Secretary
+Tanvi Joshi <tanvi.joshi@students.example.edu> — Events Lead
+Kabir Shah <kabir.shah@students.example.edu> — Tech Lead
+Arjun Patil <arjun.patil@students.example.edu> — Design Lead
+Priya Nair <priya.nair@students.example.edu> — Outreach Member
+Omkar Jadhav <omkar.jadhav@students.example.edu> — Tech Member
+Sneha Pawar <sneha.pawar@students.example.edu> — Events Volunteer
+Yash Gokhale <yash.gokhale@students.example.edu> — Design Volunteer
+Prof. Sunita Mehta (Mehta ma'am) <s.mehta@faculty.example.edu> — Faculty Advisor
+Nikhil Rao <nikhil.rao@students.example.edu> — Alumni
+Ishaan Verma <ishaan.verma@students.example.edu> — Alumni

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="narrow">
+  <h1>Question sent</h1>
+  <p class="quote">{{ q }}</p>
+  <p>{% if who %}{{ who.name }} will see it on their home page{% else %}The committee will see it{% endif %}. When they answer, the answer is filed in the memory with them as the source.</p>
+  <p><a href="/">Back to home</a></p>
+</div>
+{% endblock %}

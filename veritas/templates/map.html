@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Connections{% endblock %}
+{% block body %}
+{% if not mp %}<h1>Connections</h1><p class="muted">Nothing to show yet.</p>{% else %}
+{% set e = mp.entity %}
+<div class="page-head"><p class="eyebrow">Connections</p><h1 style="font-size:1.6rem">What touches {{ e.name }}</h1><p>Click anything to put it in the centre.</p></div>
+<div class="map">
+  {% for col in ['People', 'Events'] %}
+  <section class="col"><h3>{{ col }}</h3>
+    {% for n in mp.cols[col] %}<a class="node" href="/map/{{ n.slug }}">{{ n.name }}<small>{{ n.n }} shared fact{{ 's' if n.n != 1 }}</small></a>{% else %}<p class="small muted">None</p>{% endfor %}
+  </section>
+  {% endfor %}
+  <section class="centre" aria-label="Centre">
+    <p class="eyebrow" style="color:inherit;opacity:.75">{{ e.kind }}</p>
+    <h2>{{ e.name }}</h2>
+    <a href="/wiki/{{ e.slug }}">Open the page</a>
+  </section>
+  <section class="col"><h3>Organisations and places</h3>
+    {% for n in mp.cols['Organisations and places'] %}<a class="node" href="/map/{{ n.slug }}">{{ n.name }}<small>{{ n.kind }} · {{ n.n }} shared</small></a>{% else %}<p class="small muted">None</p>{% endfor %}
+    <h3 style="margin-top:1.2rem">Money</h3>
+    {% for x in mp.cols['Money'] %}<a class="node" href="/source/{{ x.source_id }}?p={{ x.passage_id }}#p{{ x.passage_id }}" data-ref="{{ x.source_id }}:{{ x.passage_id }}">{{ x.label }}: <strong>{{ x.value }}</strong><small>{{ x.attributed_to ~ ' said · ' if x.attributed_to }}{{ {'new':'New','confirmed':'Confirmed','disputed':'Disputed','replaced':'Replaced'}[x.status] }}</small></a>{% else %}<p class="small muted">None you can see</p>{% endfor %}
+  </section>
+  <section class="col"><h3>Documents</h3>
+    {% for d in mp.cols['Documents'] %}<a class="node" href="/source/{{ d.id }}">{{ d.title }}<small>{{ d.origin }} · {{ d.at|d }}</small></a>{% else %}<p class="small muted">None</p>{% endfor %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

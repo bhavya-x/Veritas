@@ -1,0 +1,43 @@
+{% macro level(l) -%}<span class="tag {{ l }}" title="Visible to: {{ {'club':'everyone in the club','team':'that team and the core committee','core':'the core committee','personal':'only you'}[l] }}">{{ LEVEL_LABEL[l] }}</span>{%- endmacro %}
+
+{% macro status(s) -%}<span class="tag {{ s }}">{{ {'new':'New','confirmed':'Confirmed','disputed':'Disputed','replaced':'Replaced'}[s] }}</span>{%- endmacro %}
+
+{% macro ref(n, f) -%}<sup class="ref"><a href="/source/{{ f.source_id }}?p={{ f.passage_id }}#p{{ f.passage_id }}" data-ref="{{ f.source_id }}:{{ f.passage_id }}" title="{{ f.source_title }}, {{ f.observed_at|d }}" aria-label="Source {{ n }}: {{ f.source_title }}">{{ n }}</a></sup>{%- endmacro %}
+
+{% macro pref(n, p) -%}<sup class="ref"><a href="/source/{{ p.source_id }}?p={{ p.id }}#p{{ p.id }}" data-ref="{{ p.source_id }}:{{ p.id }}" title="{{ p.source_title }}" aria-label="Source {{ n }}: {{ p.source_title }}">{{ n }}</a></sup>{%- endmacro %}
+
+{% macro value_rows(groups, show_level=True) %}
+<table class="facts-table">
+  {% for g in groups %}
+  <tr class="{{ 'disputed' if g.disputed }}">
+    <th scope="row">{{ g.label }}{% if g.disputed %}<br>{{ status('disputed') }}{% endif %}</th>
+    <td>
+      {% for val in g['values'] %}
+        {% set f = val.fact %}
+        <span class="{{ 'alt' if not loop.first }}"><span class="v">{{ f.value or f.quote }}</span>{% for s in val.support %}{{ ref(s.n, s.f) }}{% endfor %}
+        {% if f.attributed_to %}<span class="said"> — {{ f.attributed_to }} said</span>{% endif %}
+        {% if not g.disputed and f.status == 'confirmed' %} {{ status('confirmed') }}{% endif %}
+        {% if show_level %} {{ level(f.level) }}{% endif %}
+        <span class="said"> · {{ f.observed_at|d }}{% if val.support|length > 1 %} · {{ val.support|length }} sources agree{% endif %}</span></span>
+      {% endfor %}
+      {% if g.history %}
+        <div class="history">Earlier: {% for h in g.history %}<s>{{ h.f.value }}</s>{{ ref(h.n, h.f) }} {{ h.f.observed_at|d }}{% if h.f.replaced_note == 'resolved in review' %} (set aside in review){% elif h.f.replaced_note == 'edited out' %} (removed in a later edit){% else %} (replaced by a later statement){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</div>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endmacro %}
+
+{% macro fact_line(x) %}{% set f = x.f %}
+<li>{% if f.attributed_to %}<span class="said-by">{{ f.attributed_to }} said:</span> {% endif %}{{ f.quote }}{{ ref(x.n, f) }}
+  {% if f.owner_name and f.kind in ('task','responsibility') %}<span class="said-by"> — {{ f.owner_name }}</span>{% endif %}</li>
+{% endmacro %}
+
+{% macro task_line(x) %}{% set f = x.f %}
+<li class="task {{ 'done' if f.task_done }}">
+  <span class="what">{% if f.kind == 'promise' %}<span class="said-by">{{ 'Promise' if not f.attributed_to else f.attributed_to ~ ' promised' }}:</span> {% elif f.kind == 'ask' %}<span class="said-by">{{ f.attributed_to or 'They' }} asked:</span> {% elif f.kind == 'responsibility' %}<span class="said-by">Responsible:</span> {% endif %}{{ f.quote }}{{ ref(x.n, f) }}
+    {% if f.owner_name %}<span class="said-by"> — {{ f.owner_name }}</span>{% endif %}</span>
+  {% if f.due_date %}<span class="due">due {{ f.due_date|d }}</span>{% endif %}
+</li>
+{% endmacro %}

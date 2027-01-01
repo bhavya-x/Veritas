@@ -1,0 +1,17 @@
+<p class="eyebrow">{{ {'email':'Mail','chat':'Chat','file':'Document','sheet':'Spreadsheet','transcript':'Meeting transcript','calendar':'Calendar','note':'Note','image':'Photo','audio':'Recording'}.get(s.kind, s.kind) }} · {{ s.origin }}{% if s.simulated %} <span class="tag sim">Simulated</span>{% endif %}</p>
+<h1 style="font-size:1.6rem">{{ s.title }}</h1>
+<dl class="meta-grid">
+  <dt>From</dt><dd>{{ s.author_name or '—' }}{% if s.author_is_outsider %} <span class="said-by">(outside the club{% if s.organisation %}, {{ s.organisation }}{% endif %} — recorded as what they said)</span>{% endif %}</dd>
+  <dt>When</dt><dd>{{ s.occurred_at|when }}</dd>
+  <dt>Received</dt><dd>{{ s.received_at|when }} via {{ s.connection or s.origin }}</dd>
+  <dt>Visible to</dt><dd>{{ m.level(level) }} <span class="said-by">Parts you may not see are left out.</span></dd>
+  {% if old_version %}<dt>Version</dt><dd>This is an earlier version. The document has since been edited.</dd>{% endif %}
+  {% if s.flags.masked %}<dt>Masked</dt><dd>{{ s.flags.masked|join(', ') }} hidden at intake and never turned into facts</dd>{% endif %}
+  {% if s.flags.instructions %}<dt>Note</dt><dd>Contains text that reads like an order to the system. It was filed as plain data and changed nothing.</dd>{% endif %}
+  {% if s.flags.awaiting_model %}<dt>Waiting</dt><dd>This file needs the model to be read. It will be read when a model key is added.</dd>{% endif %}
+</dl>
+<div class="source-body">
+  {% for pa in rows %}
+  <div class="passage {{ 'hit' if pa.id == hit }}" id="p{{ pa.id }}">{% if pa.speaker %}<span class="spk">{{ pa.speaker }}</span>{% if pa.said_at %}<span class="when">{{ pa.said_at|when }}</span>{% endif %}<br>{% endif %}{{ pa.text }}</div>
+  {% endfor %}
+</div>

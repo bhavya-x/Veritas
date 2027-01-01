@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Did we try this before?{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+  <p class="eyebrow">Did we try this before?</p>
+  <form action="/ideas" method="get" class="row" style="margin-bottom:1.5rem"><input type="search" name="q" value="{{ q }}" placeholder="Describe the idea: a drone workshop for first years" style="flex:1"><button class="primary">Look back</button></form>
+  {% if q and not found %}<p class="muted">Nothing like this in the memory. It may be new — or it may not have been written down. <form method="post" action="/questions" class="inline"><input type="hidden" name="q" value="{{ q }}"><button class="small">Ask the committee</button></form></p>{% endif %}
+  {% for x in found %}
+    <section class="card" style="margin-bottom:1rem">
+      <h2 style="margin-top:0;border:0;padding:0"><a href="/wiki/{{ x.e.slug }}">{{ x.e.name }}</a></h2>
+      {% if x.summary %}<div class="glance">{% for k, g in x.summary %}<div><div class="k">{{ k }}</div><div class="v">{% for val in g['values'] %}{{ val.fact.value }}{% if not loop.last %} / {% endif %}{% endfor %}</div></div>{% endfor %}</div>{% endif %}
+      {% if x.money %}<h3>Costs</h3>{{ m.value_rows(x.money, show_level=False) }}{% endif %}
+      {% if x.lessons %}<h3>Lessons</h3><ul class="facts">{% for l in x.lessons %}<li class="serif">{{ l.f.quote }}{{ m.ref(loop.index, l.f) }}</li>{% endfor %}</ul>{% endif %}
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}

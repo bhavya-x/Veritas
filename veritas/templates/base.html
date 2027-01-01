@@ -1,0 +1,56 @@
+{% import "_m.html" as m %}<!doctype html>
+<html lang="en" data-theme="{{ request.cookies.get('theme', 'auto') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ club.short_name if club else 'Veritas' }}{% endblock %} · {{ club.short_name if club else 'Veritas' }}</title>
+<link rel="stylesheet" href="/static/veritas.css?v=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1d5646">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% if v %}
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="/">{{ club.short_name }} <span>memory</span></a>
+    <nav class="nav" aria-label="Main">
+      {% set items = [('/', 'Home'), ('/wiki', 'Wiki'), ('/timeline', 'Timeline'), ('/map', 'Connections')] %}
+      {% for href, label in items %}<a href="{{ href }}" {% if (href == '/' and path == '/') or (href != '/' and path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      <a href="/tasks" {% if path.startswith('/tasks') %}aria-current="page"{% endif %}>Tasks</a>
+      {% if v.can_review() %}<a href="/review" {% if path.startswith('/review') %}aria-current="page"{% endif %}>Review{% if counts.review %}<span class="count" aria-label="{{ counts.review }} waiting">{{ counts.review }}</span>{% endif %}</a>{% endif %}
+      <a href="/sources" {% if path.startswith('/sources') or path.startswith('/import') %}aria-current="page"{% endif %}>Sources</a>
+      <a href="/people" {% if path.startswith('/people') or path.startswith('/handover') %}aria-current="page"{% endif %}>People</a>
+    </nav>
+    <details class="who">
+      <summary><strong>{{ (real.name if real else v.name).split()[0] }}</strong> <span class="role">· {{ real.role_label if real else v.role_label }}</span></summary>
+      <div class="menu">
+        <p class="small muted" style="margin:0 0 .5rem">{{ real.name if real else v.name }}<br>{% for t, team in (real or v).posts %}{{ t }}{% if team %}, {{ team }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+        {% if real and (real.core or real.is_admin) %}<a href="/settings">Model and usage</a>{% endif %}
+        <a href="/connect/extension">Browser panel</a>
+        <form method="post" action="/theme"><input type="hidden" name="theme" value="{{ 'dark' if request.cookies.get('theme','auto') != 'dark' else 'light' }}"><button class="quiet small">{{ 'Dark' if request.cookies.get('theme','auto') != 'dark' else 'Light' }} theme</button></form>
+        <form method="post" action="/signout"><button class="quiet small">Sign out</button></form>
+      </div>
+    </details>
+  </div>
+</header>
+{% if view_as %}
+<div class="banner viewas" role="status"><div class="banner-in">
+  <span>Viewing as <strong>{{ view_as.name }}</strong> — you see only what both of you may see.</span>
+  <form method="post" action="/view-as/clear" class="inline"><button class="small">Back to my view</button></form>
+</div></div>
+{% endif %}
+{% if simulated and club.is_demo %}
+<div class="banner" role="note"><div class="banner-in"><span class="tag sim">Demo club</span> <span>Dummy data. Connections marked <span class="tag sim">Simulated</span> are not connected to any real account.</span></div></div>
+{% endif %}
+{% endif %}
+{% if request.session.get('flash') %}<div class="banner" role="status"><div class="banner-in">{{ request.session.pop('flash') }}</div></div>{% endif %}
+<main id="main" class="{% block mainclass %}{% endblock %}">
+{% block body %}{% endblock %}
+</main>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Original source" aria-hidden="true"><button class="close small" id="drawer-close">Close</button><div id="drawer-body"></div></aside>
+<script src="/static/veritas.js?v=1" defer></script>
+</body>
+</html>

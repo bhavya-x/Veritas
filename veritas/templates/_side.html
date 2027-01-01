@@ -1,0 +1,7 @@
+<nav class="side" id="side" aria-label="Wiki">
+  {% if side.has_money %}<h4>Money</h4><a href="/wiki/money" {% if path == '/wiki/money' %}aria-current="page"{% endif %}>All amounts</a>{% endif %}
+  {% for name, items in side.groups.items() if items %}
+    <h4>{{ name }}</h4>
+    {% for e in items %}<a href="/wiki/{{ e.slug }}" {% if path == '/wiki/' ~ e.slug %}aria-current="page"{% endif %}>{{ e.name }}</a>{% endfor %}
+  {% endfor %}
+</nav>

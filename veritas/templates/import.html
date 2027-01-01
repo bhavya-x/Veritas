@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+{% block body %}
+<div class="narrow" id="job" data-job="{{ job.id }}" data-status="{{ job.status }}">
+  <p class="eyebrow">Import #{{ job.id }}</p>
+  <h1 id="job-title">{% if job.status == 'done' %}Sorted{% elif job.status == 'failed' %}Stopped{% elif job.status == 'waiting' %}Waiting for the model limit{% else %}Sorting…{% endif %}</h1>
+  <div class="progress" aria-hidden="true"><div id="bar" style="width:{{ (100 * job.progress / job.total)|int if job.total else 3 }}%"></div></div>
+  <p class="muted" id="job-line">{{ job.progress }} of {{ job.total or '…' }} items</p>
+  {% if job.error %}<div class="notice warn">{{ job.error }}</div>{% endif %}
+  <div id="summary">{% set s = job.summary %}{% include "_import_summary.html" %}</div>
+  <p style="margin-top:1.5rem" id="next" {% if job.status != 'done' %}hidden{% endif %}>
+    {% if v.can_review() %}<a class="btn primary" href="/review">Review the first findings</a>{% endif %}
+    <a class="btn" href="/wiki">Open the wiki</a> <a class="btn" href="/">Home</a></p>
+</div>
+{% endblock %}

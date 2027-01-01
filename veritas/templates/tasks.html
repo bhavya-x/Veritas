@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Tasks and promises{% endblock %}
+{% block body %}
+<div class="page-head"><p class="eyebrow">Promise tracker</p><h1>Tasks and promises</h1>
+<p>Spotted in chats, mail and meetings. Confirm the ones that are yours with one tap; reminders go only to people who confirmed.</p></div>
+<div class="filters">
+  {% for k, label in [('open','Open'), ('mine','Mine'), ('outsiders','Owed to us'), ('done','Done')] %}<a class="chip" href="?show={{ k }}" aria-current="{{ 'true' if show == k else 'false' }}">{{ label }}</a>{% endfor %}
+</div>
+<table class="data">
+  <thead><tr><th>What</th><th>Who</th><th>Due</th><th>Where from</th><th></th></tr></thead>
+  <tbody>
+  {% for f in tasks %}
+  <tr>
+    <td>{% if f.kind == 'promise' and f.attributed_to %}<span class="said-by">{{ f.attributed_to }} promised:</span><br>{% elif f.kind == 'ask' %}<span class="said-by">{{ f.attributed_to }} asked:</span><br>{% endif %}<span class="{{ 'muted' if f.task_done }}" style="{{ 'text-decoration:line-through' if f.task_done }}">{{ f.quote }}</span>
+      {% if f.subject_name %}<div class="item-meta"><a href="/wiki/{{ f.subject_slug }}">{{ f.subject_name }}</a></div>{% endif %}</td>
+    <td>{{ f.owner_name or f.attributed_to or '—' }}{% if f.task_confirmed %}<div class="item-meta">{{ m.status('confirmed') }}</div>{% endif %}</td>
+    <td style="white-space:nowrap">{% if f.due_date %}{{ f.due_date|d }}{% if not f.task_done and f.due_date < today %}<div class="item-meta" style="color:var(--disputed)">overdue</div>{% endif %}{% else %}—{% endif %}</td>
+    <td class="small">{{ m.ref('src', f) }} {{ f.source_title }}<div class="muted">{{ f.observed_at|d }}</div></td>
+    <td style="white-space:nowrap">
+      {% if (f.owner_person_id == v.person_id or v.core) and f.kind in ('task','promise') %}
+        {% if not f.task_confirmed and f.owner_person_id == v.person_id %}<form method="post" action="/facts/{{ f.id }}/confirm-task" class="inline"><button class="small">Mine</button></form>{% endif %}
+        <form method="post" action="/facts/{{ f.id }}/done" class="inline"><button class="small quiet">{{ 'Reopen' if f.task_done else 'Done' }}</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="empty">Nothing here.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

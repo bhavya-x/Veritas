@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Wiki{% endblock %}
+{% block body %}
+<div class="wiki">
+  {% include "_side.html" %}
+  <article class="page">
+    <p class="eyebrow">Wiki</p>
+    <h1>{{ club.short_name }} handbook</h1>
+    <p class="lead">Pages write themselves from what the club says and sends. Each line links to the passage it came from. You see the version of every page your post allows.</p>
+    {% for name, items in side.groups.items() if items %}
+      <h2>{{ name }}</h2>
+      <ul class="facts">{% for e in items %}<li><a href="/wiki/{{ e.slug }}">{{ e.name }}</a>{% if e.n %} <span class="said-by">· {{ e.n }} fact{{ 's' if e.n != 1 }}{% if e.last_at %}, latest {{ e.last_at|d }}{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
+    {% endfor %}
+  </article>
+</div>
+{% endblock %}

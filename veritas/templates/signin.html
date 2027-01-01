@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="signin">
+  <p class="eyebrow">{{ club.short_name if club else 'Veritas' }}</p>
+  <h1>The club's shared memory</h1>
+  <p class="muted">Everything the club has said, sent and decided, with the source for every answer. Only invited members can sign in.</p>
+  {% if error %}<div class="notice warn">{{ error }}</div>{% endif %}
+  {% if needs_setup %}
+    <p><a class="btn primary" href="/setup">Set up your club</a></p>
+  {% endif %}
+  {% if google %}
+    <p><a class="btn primary" href="/auth/google">Sign in with Google</a></p>
+  {% endif %}
+  {% if people %}
+    <hr>
+    <h2 style="border:0;padding:0;margin-top:0">Try the demo club <span class="tag sim">Demo sign-in</span></h2>
+    <p class="small muted">Pick a member to see the club as they do. Each post sees different things: the treasurer sees money, a junior never does.</p>
+    <div class="people-pick">
+      {% for p in people %}
+      <form method="post" action="/signin/demo"><input type="hidden" name="person_id" value="{{ p.id }}"><input type="hidden" name="next" value="{{ next }}">
+        <button>{{ p.name }} <span>{{ p.posts or 'No current post' }}</span></button></form>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

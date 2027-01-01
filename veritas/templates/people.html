@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}People and access{% endblock %}
+{% block body %}
+<div class="page-head"><p class="eyebrow">People and access</p><h1>Members, posts and terms</h1>
+<p>Access belongs to the post and its term. When a post changes hands, access moves with it. Being the technical admin does not reveal restricted content.</p></div>
+<table class="data">
+  <thead><tr><th>Name</th><th>Current post</th><th>Sees</th><th>Earlier</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p in rows %}
+  <tr>
+    <td>{% if p.slug %}<a href="/wiki/{{ p.slug }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.is_admin %} <span class="tag plain">Tech admin</span>{% endif %}<div class="small muted">{{ p.email or '' }}</div></td>
+    <td>{% for t in p.current %}{{ t.title }}{% if t.team %} · {{ t.team }}{% endif %}<div class="small muted">since {{ t.starts }}</div>{% else %}<span class="muted">—</span>{% endfor %}</td>
+    <td class="small">{{ p.role_label }}</td>
+    <td class="small muted">{% for t in p.past[:2] %}{{ t.title }} ({{ t.starts[:4] }}–{{ (t.ends or '')[:4] }}){% if not loop.last %}, {% endif %}{% endfor %}</td>
+    {% if can_manage %}<td><form method="post" action="/view-as" class="inline"><input type="hidden" name="person_id" value="{{ p.id }}"><button class="small">View as</button></form></td>{% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if can_manage %}
+<div class="cols" style="margin-top:2rem">
+  <section class="card">
+    <h3>Hand over a post</h3>
+    <p class="small muted">The new holder gets the post's access and a handover pack today. The previous holder's access from that post ends.</p>
+    <form method="post" action="/people/handover" class="stack">
+      <div><label for="post">Post</label><select id="post" name="post_id">{% for p in posts %}<option value="{{ p.id }}">{{ p.title }}{% if p.team %} · {{ p.team }}{% endif %} — {{ p.holder or 'vacant' }}</option>{% endfor %}</select></div>
+      <div><label for="to">New holder</label><select id="to" name="person_id">{% for p in rows %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+      <div><label for="ob">Previous holder becomes</label><select id="ob" name="old_becomes"><option>Alumni</option><option value="Member">Member</option><option value="">Nothing (leaves)</option></select></div>
+      <button class="primary">Hand over</button>
+    </form>
+  </section>
+  <section class="card">
+    <h3>Invite members</h3>
+    <form method="post" action="/people/add" class="stack">
+      <textarea name="lines" placeholder="Priya Nair (Pri) <priya@college.edu> — Treasurer&#10;Sneha Pawar <sneha@college.edu> — Events Volunteer"></textarea>
+      <p class="hint">One per line. Nicknames in brackets help the memory recognise people in chats.</p>
+      <button>Add</button>
+    </form>
+  </section>
+</div>
+{% if access_log %}
+<h2>Recent views of Core material</h2>
+<table class="data"><thead><tr><th>Who</th><th>What</th><th>Via</th><th>When</th></tr></thead><tbody>
+{% for a in access_log %}<tr><td>{{ a.name }}</td><td class="small">{{ a.object_kind }} #{{ a.object_id }}</td><td class="small">{{ a.via }}</td><td class="small">{{ a.at|when }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Set up{% endblock %}
+{% block body %}
+<div class="narrow">
+  <p class="eyebrow">First run · step {{ step if step < 6 else 5 }} of 5</p>
+  {% if step == 1 %}
+    <h1>Name your club</h1>
+    <p class="muted">Or try everything first with a demo club full of a year's dummy material.</p>
+    <form method="post" action="/setup/demo"><button class="primary">Open the demo club</button></form>
+    <hr>
+    <form method="post" action="/setup/club" class="stack">
+      <div><label for="n">Club name</label><input id="n" name="name" required placeholder="Resonance — the Electronics club"></div>
+      <div><label for="s">Short name</label><input id="s" name="short" placeholder="Resonance"></div>
+      <div><label for="a">Club mail address</label><input id="a" name="address" type="email" placeholder="club@gmail.com"><p class="hint">The shared address people CC. Veritas reads only mail sent, CC'd or forwarded to it.</p></div>
+      <div class="row"><div style="flex:1"><label for="yn">Your name</label><input id="yn" name="you_name" required></div><div style="flex:1"><label for="ye">Your Google email</label><input id="ye" name="you_email" type="email" required></div></div>
+      <button class="primary">Continue</button>
+    </form>
+  {% elif step <= 3 %}
+    <h1>Paste the member list</h1>
+    <p class="muted">One person per line, with their post. The post decides what they see: President, Treasurer and Secretary are core; “Events Lead” leads the Events team; “Volunteer” is a junior.</p>
+    <form method="post" action="/setup/members" class="stack">
+      <textarea name="lines" style="min-height:14rem" placeholder="Aditi Kulkarni (Adu) <aditi@college.edu> — Treasurer&#10;Tanvi Joshi <tanvi@college.edu> — Events Lead&#10;Sneha Pawar <sneha@college.edu> — Events Volunteer&#10;Prof. Mehta <mehta@college.edu> — Faculty Advisor"></textarea>
+      <button class="primary">Continue</button>
+    </form>
+    {% if posts %}<h3>Already assigned</h3><ul class="facts">{% for p in posts %}<li>{{ p.name }} — {{ p.title }}{% if p.team %}, {{ p.team }}{% endif %} <span class="said-by">({{ p.role }})</span></li>{% endfor %}</ul>{% endif %}
+  {% elif step == 4 %}
+    <h1>Switch on sources</h1>
+    <p class="muted">Each says exactly what it will read. You can pause or remove any of them later.</p>
+    <form method="post" action="/setup/sources" class="stack">
+      {% for c in conns %}
+      <label class="card" style="display:flex;gap:.8rem;align-items:flex-start;font-weight:400"><input type="checkbox" name="on" value="{{ c.id }}" {% if c.enabled %}checked{% endif %} style="margin-top:.3rem">
+        <span><strong>{{ c.label }}</strong><br><span class="small">{{ descr[c.kind] }}</span></span></label>
+      {% endfor %}
+      <button class="primary">Continue</button>
+    </form>
+  {% else %}
+    <h1>Import, then review the first ten findings</h1>
+    <p class="muted">Drop in old material now, or skip and let the connections fill the memory.</p>
+    <form method="post" action="/import" enctype="multipart/form-data" class="drop"><input type="file" name="files" multiple><div style="margin-top:.8rem"><button class="primary">Import</button></div></form>
+    {% if first_ten %}<h2>First findings</h2><ul class="list">{% for r in first_ten %}<li>{{ r.reason }}</li>{% endfor %}</ul><p><a class="btn" href="/review">Review them</a></p>{% endif %}
+    <form method="post" action="/setup/finish" style="margin-top:1.5rem"><button>Finish</button></form>
+  {% endif %}
+</div>
+{% endblock %}

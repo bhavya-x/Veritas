@@ -1,0 +1,34 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Resonance//Demo//EN
+BEGIN:VEVENT
+UID:cs2026@resonance
+SUMMARY:Circuit Sprint 2026
+DTSTART;VALUE=DATE:20260214
+DTEND;VALUE=DATE:20260216
+LOCATION:Main Auditorium
+ATTENDEE:mailto:tanvi.joshi@students.example.edu
+ATTENDEE:mailto:kabir.shah@students.example.edu
+END:VEVENT
+BEGIN:VEVENT
+UID:kc-call@resonance
+SUMMARY:Sponsor call with Kalyani Components
+DTSTART:20260107T113000Z
+DTEND:20260107T120000Z
+ATTENDEE:mailto:priya.nair@students.example.edu
+END:VEVENT
+BEGIN:VEVENT
+UID:cs2027-plan@resonance
+SUMMARY:Circuit Sprint 2027 planning meeting
+DTSTART:20270110T123000Z
+DTEND:20270110T140000Z
+LOCATION:Seminar Hall 2
+END:VEVENT
+BEGIN:VEVENT
+UID:cs2027@resonance
+SUMMARY:Circuit Sprint 2027
+DTSTART;VALUE=DATE:20270213
+DTEND;VALUE=DATE:20270215
+LOCATION:Main Auditorium
+END:VEVENT
+END:VCALENDAR

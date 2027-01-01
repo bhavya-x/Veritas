@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not in the memory{% endblock %}
+{% block body %}
+<div class="narrow">
+  <h1>Nothing here</h1>
+  <p class="muted">There is nothing in the club's memory at this address.</p>
+  <form method="post" action="/questions" class="row"><input type="hidden" name="q" value="I was looking for something in the memory and could not find it."><button>Ask the committee</button></form>
+  <p style="margin-top:1rem"><a href="/">Back to home</a></p>
+</div>
+{% endblock %}

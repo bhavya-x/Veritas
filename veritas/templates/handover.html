@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Handover: {{ p.post.title }}{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+  <p class="eyebrow">Handover pack</p>
+  <h1>{{ p.post.title }}{% if p.post.team %}, {{ p.post.team }} team{% endif %}</h1>
+  <p class="lead serif" style="font-size:1.15rem">{% if p.holder %}Now held by <strong>{{ p.holder.name }}</strong> since {{ p.holder.starts_on|d }}.{% endif %}
+    {% if p.previous %} Before that: {% for x in p.previous %}{{ x.name }} ({{ x.starts_on|d }} – {{ x.ends_on|d }}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+  <p class="small muted">Built from what you may see. {% if p.hidden_note %}{{ p.hidden_note }}{% endif %}</p>
+
+  <h2>Open work</h2>
+  <ul class="facts">{% for x in p.open %}{{ m.task_line(x) }}{% else %}<li class="empty">No open tasks recorded.</li>{% endfor %}</ul>
+
+  <h2>Promises</h2>
+  <ul class="facts">{% for x in p.promises %}{{ m.task_line(x) }}{% else %}<li class="empty">None recorded.</li>{% endfor %}</ul>
+
+  {% if p.money %}<h2>Money still open</h2>{{ m.value_rows(p.money) }}{% endif %}
+
+  <h2>Deadlines ahead</h2>
+  <ul class="facts">{% for x in p.deadlines %}<li><strong>{{ (x.f.due_date or x.f.date_value)|d }}</strong> — {{ x.f.quote }}{{ m.ref(x.n, x.f) }}</li>{% else %}<li class="empty">None in the next three months.</li>{% endfor %}</ul>
+
+  {% if p.contacts %}<h2>Contacts</h2>
+  <ul class="facts">{% for x in p.contacts %}<li><strong>{{ x.f.subject_name }}</strong>: {{ x.f.value }}{{ m.ref(x.n, x.f) }}</li>{% endfor %}</ul>{% endif %}
+
+  <h2>People they dealt with</h2>
+  <ul class="facts">{% for o in p.orgs %}<li><a href="/wiki/{{ o.slug }}">{{ o.name }}</a> <span class="said-by">· {{ o.kind }}, {{ o.n }} record{{ 's' if o.n != 1 }}</span></li>{% else %}<li class="empty">None recorded.</li>{% endfor %}</ul>
+
+  <h2>How last year went</h2>
+  {% for ev in p.events %}
+    <h3><a href="/wiki/{{ ev.slug }}">{{ ev.name }}</a></h3>
+    {% if ev.summary %}<div class="glance">{% for k, g in ev.summary %}<div><div class="k">{{ k }}</div><div class="v">{% for val in g['values'] %}{{ val.fact.value }}{% if not loop.last %} / {% endif %}{% endfor %}</div>{% if g.disputed %}{{ m.status('disputed') }}{% endif %}</div>{% endfor %}</div>{% endif %}
+    {% if ev.lessons %}<ul class="facts">{% for x in ev.lessons %}<li>{{ x.f.quote }}</li>{% endfor %}</ul>{% endif %}
+  {% else %}<p class="empty">No events recorded for the previous term.</p>{% endfor %}
+
+  <h2>Sources</h2>
+  <ul class="refs" style="list-style:none;padding:0">
+      {% for sid, rs in p.refs|groupby('source_id') %}{% set r = rs[0] %}<li><a href="/source/{{ sid }}">{{ r.title }}</a> · {{ r.origin }} · {{ r.at|d }} {{ m.level(r.level) }}<br><span class="nums">{% for x in rs %}<a href="/source/{{ sid }}?p={{ x.passage_id }}#p{{ x.passage_id }}" data-ref="{{ sid }}:{{ x.passage_id }}" aria-label="Source {{ x.n }}">{{ x.n }}</a>{% endfor %}</span></li>{% endfor %}
+    </ul>
+</div>
+{% endblock %}

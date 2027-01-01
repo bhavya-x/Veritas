@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Timeline{% endblock %}
+{% block body %}
+<div class="page-head">
+  <p class="eyebrow">Timeline</p>
+  <h1>{{ t.season - 1 }}–{{ t.season % 100 }} at a glance</h1>
+  <p>Dates, deadlines, decisions and money for the club year, July to June.</p>
+</div>
+<div class="filters" role="group" aria-label="Year">
+  {% for y in t.seasons %}<a class="chip" href="?season={{ y }}&kind={{ kind }}&team={{ team or '' }}" aria-current="{{ 'true' if y == t.season else 'false' }}">{{ y - 1 }}–{{ y % 100 }}</a>{% endfor %}
+</div>
+<div class="filters" role="group" aria-label="Kind">
+  {% for k, label in [('', 'Everything'), ('date', 'Dates'), ('decision', 'Decisions'), ('task', 'Tasks'), ('amount', 'Money'), ('turnout', 'Turnout'), ('lesson', 'Lessons')] %}
+  <a class="chip" href="?season={{ t.season }}&kind={{ k }}&team={{ team or '' }}" aria-current="{{ 'true' if k == kind else 'false' }}">{{ label }}</a>{% endfor %}
+  <span class="muted" style="align-self:center;margin-left:.5rem">Team:</span>
+  <a class="chip" href="?season={{ t.season }}&kind={{ kind }}" aria-current="{{ 'true' if not team else 'false' }}">All</a>
+  {% for tm in teams %}<a class="chip" href="?season={{ t.season }}&kind={{ kind }}&team={{ tm.id }}" aria-current="{{ 'true' if tm.id == team else 'false' }}">{{ tm.name }}</a>{% endfor %}
+</div>
+<div class="year">
+  {% for key, mo in t.months.items() %}
+  <section class="month {{ 'empty-m' if not mo['items'] }}" aria-label="{{ mo.label }}">
+    <h3>{{ mo.label }}</h3>
+    {% if mo['items'] %}<ul>
+      {% for it in mo['items'][:9] %}{% set f = it.f %}
+      <li><span class="d">{{ it.when.day }}</span><span>{% if f.subject_name %}<a href="/wiki/{{ f.subject_slug }}">{{ f.subject_name }}</a>: {% endif %}{{ fact_label(f) }}{% if f.value %} <strong>{{ f.value }}</strong>{% elif f.kind in ('decision','task','lesson','promise') %} — {{ f.quote[:70] }}{% if f.quote|length > 70 %}…{% endif %}{% endif %}{{ m.ref('↗', f) }}{% if f.status == 'disputed' %} {{ m.status('disputed') }}{% endif %}</span></li>
+      {% endfor %}
+      {% if mo['items']|length > 9 %}<li><span></span><span class="muted">and {{ mo['items']|length - 9 }} more</span></li>{% endif %}
+    </ul>{% else %}<p class="small muted">Nothing recorded.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% if s %}
+<dl class="meta-grid" style="font-size:1rem">
+  <dt>Filed</dt><dd>{{ s.filed or 0 }} item{{ 's' if s.filed != 1 }}{% if s.kinds %} — {% for k, n in s.kinds.items() %}{{ n }} {{ {'email':'mail','chat':'chat','file':'document','sheet':'sheet','calendar':'calendar event','transcript':'transcript','image':'photo','audio':'recording','note':'note'}.get(k, k) }}{{ 's' if n != 1 and k not in ('email',) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</dd>
+  <dt>Read</dt><dd>{{ s.passages or 0 }} passages, {{ s.facts or 0 }} facts</dd>
+  {% if s.events is defined %}<dt>Found</dt><dd>{{ s.events }} events, {{ s.organisations }} sponsors and vendors, {{ s.people }} people</dd>{% endif %}
+  {% if s.duplicate %}<dt>Copies</dt><dd>{{ s.duplicate }} forwarded or repeated cop{{ 'ies' if s.duplicate != 1 else 'y' }} recognised and skipped</dd>{% endif %}
+  {% if s.unchanged %}<dt>Already known</dt><dd>{{ s.unchanged }} item{{ 's' if s.unchanged != 1 }} had nothing new</dd>{% endif %}
+  {% if s.appended %}<dt>Added to</dt><dd>{{ s.appended }} chat{{ 's' if s.appended != 1 }} — only new messages were added</dd>{% endif %}
+  {% if s.masked %}<dt>Masked</dt><dd>Passwords, OTPs or bank details hidden in {{ s.masked }} item{{ 's' if s.masked != 1 }}</dd>{% endif %}
+  {% if s.instructions %}<dt>Ignored</dt><dd>{{ s.instructions }} item{{ 's' if s.instructions != 1 }} contained orders to the system; filed as plain data</dd>{% endif %}
+  {% if s.quarantined %}<dt>Quarantine</dt><dd>{{ s.quarantined }} from unknown senders, waiting for review</dd>{% endif %}
+  {% if s.awaiting_model %}<dt>Waiting</dt><dd>{{ s.awaiting_model }} photo or recording needs the model to be read</dd>{% endif %}
+  {% if s.disputed is defined %}<dt>To check</dt><dd>{{ s.disputed }} disputed figures, {{ s.to_review }} items in review</dd>{% endif %}
+</dl>
+{% endif %}

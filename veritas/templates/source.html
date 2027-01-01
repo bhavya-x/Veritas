@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+  {% include "_source_body.html" %}
+  {% if facts %}
+  <h2>Read from this source</h2>
+  <ul class="list">
+    {% for f in facts %}
+    <li><strong>{{ fact_label(f) }}</strong>{% if f.value %}: {{ f.value }}{% endif %}{% if f.subject_name %} · <a href="/wiki/{{ f.subject_slug }}">{{ f.subject_name }}</a>{% endif %}
+      <div class="item-meta">{{ m.status(f.status) }} {{ m.level(f.level) }}{% if f.is_money %}<span class="tag money">Money</span>{% endif %}{% if f.attributed_to %}<span>{{ f.attributed_to }} said</span>{% endif %}<a href="#p{{ f.passage_id }}">passage</a>
+      {% if v.core and real.core %}
+        <form method="post" action="/facts/{{ f.id }}/level" class="inline row" style="gap:.3rem">
+          <select name="level" class="small" style="width:auto;padding:.2rem .4rem">{% for l in ['club','team','core','personal'] %}<option value="{{ l }}" {% if l == f.level %}selected{% endif %}>{{ LEVEL_LABEL[l] }}</option>{% endfor %}</select>
+          {% if f.is_money %}<label class="small" style="display:inline;font-weight:400"><input type="checkbox" name="money_open" value="1" {% if f.money_open %}checked{% endif %}> members may see this figure</label>{% endif %}
+          <button class="small">Set</button></form>
+      {% endif %}</div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if children %}<h2>Attachments</h2><ul class="facts">{% for c in children %}<li><a href="/source/{{ c.id }}">{{ c.title }}</a></li>{% endfor %}</ul>{% endif %}
+  {% if v.core or real.is_admin %}
+  <form method="post" action="/source/{{ s.id }}/forget" style="margin-top:2rem" onsubmit="return confirm('Remove this source and every fact, page line and answer built from it?')"><button class="danger small">Remove and forget this source</button></form>
+  {% endif %}
+</div>
+{% endblock %}

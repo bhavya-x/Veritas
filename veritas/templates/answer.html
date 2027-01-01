@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ q }}{% endblock %}
+{% block body %}
+<section class="ask" aria-label="Ask">
+  <form action="/ask" method="get" role="search"><input type="search" name="q" value="{{ q }}" aria-label="Ask the club's memory"><button class="primary">Ask</button></form>
+</section>
+<div class="narrow" style="max-width:820px">
+  <div class="answer">
+    {% if a.mode == 'fact' %}
+      {% set g = a.groups[0] %}
+      <p class="eyebrow">{{ g.label }}{% if a.groups[0]['values'][0].fact.subject_name %} · {{ a.groups[0]['values'][0].fact.subject_name }}{% endif %}</p>
+      {% if g.disputed %}
+        <p class="lede">The sources disagree. {{ m.status('disputed') }}</p>
+      {% endif %}
+      <div class="values">
+        {% for val in g['values'] %}{% set f = val.fact %}
+        <div class="value {{ 'disputed' if g.disputed }}">
+          <div class="v">{{ f.value or f.quote }}</div>
+          <div><span class="quote">{{ f.quote }}</span>
+            <div class="src">{% for s in val.support %}{{ m.ref(s.n, s.f) }} {{ s.f.source_title }} · {{ s.f.observed_at|d }}{% if s.f.attributed_to %} · {{ s.f.attributed_to }} said{% elif s.f.said_by_name %} · {{ s.f.said_by_name }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+            <div class="item-meta">{{ m.status(f.status) }} {{ m.level(f.level) }}{% if f.confirmed_at %}<span>Confirmed {{ f.confirmed_at|d }}</span>{% else %}<span>Not yet confirmed by a person</span>{% endif %}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if g.history %}<p class="history">Earlier value{{ 's' if g.history|length > 1 }}: {% for h in g.history %}<s>{{ h.f.value }}</s>{{ m.ref(h.n, h.f) }} ({{ h.f.observed_at|d }}, replaced by a later statement){% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+      {% if a.related %}
+        <h3>Related figures</h3>
+        {{ m.value_rows(a.related) }}
+      {% endif %}
+      {% if a.composed %}<div class="model-note"><strong>In brief:</strong> {{ a.composed.text }} <span class="tag plain">Written by the model from the sources above</span></div>{% endif %}
+    {% elif a.mode == 'passages' %}
+      <p class="lede">{{ a.text }}</p>
+      {% if a.composed %}<p>{{ a.composed.text }} <span class="tag plain">Model summary of the passages below</span></p>{% endif %}
+      <ul class="list">{% for x in a.passages %}<li><div class="quote">{{ x.p.text[:400] }}</div><div class="item-meta">{{ m.pref(x.n, x.p) }} {{ x.p.source_title }} · {{ x.p.source_at|d }}{% if x.p.speaker %} · {{ x.p.speaker }}{% endif %} {{ m.level(x.p.level) }}</div></li>{% endfor %}</ul>
+    {% else %}
+      <p class="lede">{{ a.text }}</p>
+      <p class="muted">It may not have been written down anywhere the memory reads, or it may be something you don't have access to. Either way, someone can answer it, and their answer will be remembered.</p>
+      {% if a.passages %}
+        <h3>Possibly related</h3>
+        <ul class="list">{% for x in a.passages %}<li><div class="quote">{{ x.p.text[:300] }}</div><div class="item-meta">{{ m.pref(x.n, x.p) }} {{ x.p.source_title }} · {{ x.p.source_at|d }}</div></li>{% endfor %}</ul>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">{% if a.mode == 'unknown' %}Ask someone{% else %}Not what you needed?{% endif %}</h3>
+    <div class="row">
+      {% for p in a.ask %}
+      <form method="post" action="/questions"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="to" value="{{ p.id }}"><button>Ask {{ p.name }}</button></form>
+      {% endfor %}
+      <form method="post" action="/questions"><input type="hidden" name="q" value="{{ q }}"><button {% if a.mode == 'unknown' %}class="primary"{% endif %}>Ask the committee</button></form>
+    </div>
+    {% if a.ask %}<p class="hint">Suggested because they wrote or spoke about this most.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

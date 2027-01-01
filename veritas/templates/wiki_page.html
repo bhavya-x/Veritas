@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% set e = page.entity %}
+{% block title %}{{ e.name }}{% endblock %}
+{% block body %}
+<button class="small" style="display:none" id="side-toggle" aria-controls="side">Wiki contents</button>
+<div class="wiki">
+  {% include "_side.html" %}
+  <article class="page">
+    <p class="eyebrow">{{ {'event':'Event','person':'Person','team':'Team','sponsor':'Sponsor','vendor':'Vendor','place':'Place'}.get(e.kind, e.kind) }}{% if page.owner_team %} · run by <a href="/wiki/{{ page.owner_team.slug }}">{{ page.owner_team.name }} team</a>{% endif %}</p>
+    <h1>{{ e.name }}</h1>
+    {% if page.aliases %}<p class="aka">Also called {{ page.aliases|join(', ') }}</p>{% endif %}
+    {% if page.lead %}<p class="lead">{{ page.lead }}</p>{% endif %}
+    <p class="aka">Built from {{ page.fact_count }} fact{{ 's' if page.fact_count != 1 }} in {{ page.sources|length }} source{{ 's' if page.sources|length != 1 }}{% if page.last_at %} · latest {{ page.last_at|d }}{% endif %}{% if page.confirmed_at %} · last confirmed {{ page.confirmed_at|d }}{% endif %}
+      {% if page.disputes %} · <strong style="color:var(--disputed)">{{ page.disputes }} disputed</strong>{% endif %} · <a href="/map/{{ e.slug }}">Connections</a>
+      · <button class="quiet small" data-copy-context="{{ e.slug }}">Copy context</button></p>
+
+    {% if page.summary %}
+    <div class="glance">
+      {% for k, g in page.summary %}
+        <div><div class="k">{{ k }}</div><div class="v">{% for val in g['values'] %}{{ val.fact.value }}{% for s in val.support[:1] %}{{ m.ref(s.n, s.f) }}{% endfor %}{% if not loop.last %} / {% endif %}{% endfor %}</div>
+          {% if g.disputed %}{{ m.status('disputed') }}{% endif %}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if page.posts %}
+      <h2 id="posts">Posts</h2>
+      <ul class="facts">{% for p in page.posts %}<li>{{ p.title }}{% if p.team %}, {{ p.team }} team{% endif %} <span class="said-by">· {{ p.starts_on|d }} – {{ p.ends_on|d if p.ends_on else 'now' }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if page.members %}
+      <h2 id="members">Members</h2>
+      <ul class="facts">{% for p in page.members %}<li><a href="/wiki/{{ p.slug }}">{{ p.name }}</a> <span class="said-by">· {{ p.title }}</span></li>{% endfor %}</ul>
+    {% endif %}
+
+    {% for s in page.sections %}
+      <h2 id="{{ s.id }}">{{ s.title }}</h2>
+      {% if s.kind == 'values' %}{{ m.value_rows(s.groups) }}
+      {% elif s.kind == 'tasks' %}<ul class="facts">{% for x in s['items'] %}{{ m.task_line(x) }}{% endfor %}</ul>
+      {% else %}<ul class="facts">{% for x in s['items'] %}{{ m.fact_line(x) }}{% endfor %}</ul>{% endif %}
+    {% endfor %}
+
+    {% if page.events %}
+      <h2 id="events">Events</h2>
+      <ul class="facts">{% for x in page.events %}<li><a href="/wiki/{{ x.slug }}">{{ x.name }}</a></li>{% endfor %}</ul>
+    {% endif %}
+    {% if page.people or page.orgs %}
+      <h2 id="involved">Who and where</h2>
+      <ul class="facts">
+        {% for x in page.people %}<li><a href="/wiki/{{ x.slug }}">{{ x.name }}</a> <span class="said-by">· in {{ x.n }} fact{{ 's' if x.n != 1 }}</span></li>{% endfor %}
+        {% for x in page.orgs %}<li><a href="/wiki/{{ x.slug }}">{{ x.name }}</a> <span class="said-by">· {{ x.kind }}</span></li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    <h2 id="sources">Sources</h2>
+    <ul class="refs" style="list-style:none;padding:0">
+      {% for sid, rs in page.refs|groupby('source_id') %}{% set r = rs[0] %}<li><a href="/source/{{ sid }}">{{ r.title }}</a> · {{ r.origin }} · {{ r.at|d }} {{ m.level(r.level) }}<br><span class="nums">{% for x in rs %}<a href="/source/{{ sid }}?p={{ x.passage_id }}#p{{ x.passage_id }}" data-ref="{{ sid }}:{{ x.passage_id }}" aria-label="Source {{ x.n }}">{{ x.n }}</a>{% endfor %}</span></li>{% endfor %}
+    </ul>
+
+    {% if v.can_review() and e.kind in ('sponsor','vendor','place','event') %}
+      <details style="margin-top:2rem;font-family:var(--sans)"><summary class="small muted">Names and merging</summary>
+        <form method="post" action="/entities/{{ e.id }}/merge" class="row" style="margin-top:.6rem"><input type="text" name="into" placeholder="Page to merge into, e.g. shree-sai-decorators" style="flex:1"><button class="small">Merge into</button></form>
+        {% if page.aliases %}<form method="post" action="/entities/{{ e.id }}/split" class="row" style="margin-top:.6rem"><select name="alias" style="flex:1">{% for a in page.aliases %}<option>{{ a }}</option>{% endfor %}</select><button class="small">Split this name off</button></form>{% endif %}
+      </details>
+    {% endif %}
+  </article>
+  <nav class="toc" aria-label="On this page">
+    <p class="section-title">On this page</p>
+    {% if page.posts %}<a href="#posts">Posts</a>{% endif %}
+    {% if page.members %}<a href="#members">Members</a>{% endif %}
+    {% for s in page.sections %}<a href="#{{ s.id }}">{{ s.title }}</a>{% endfor %}
+    {% if page.events %}<a href="#events">Events</a>{% endif %}
+    {% if page.people or page.orgs %}<a href="#involved">Who and where</a>{% endif %}
+    <a href="#sources">Sources</a>
+    <p class="small muted" style="margin-top:1rem">This page shows what the {{ v.role_label|lower }} view includes. {{ m.level(page.level) }}</p>
+  </nav>
+</div>
+{% endblock %}

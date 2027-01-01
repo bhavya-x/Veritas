@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block body %}
+<section class="ask" aria-label="Ask">
+  <p class="eyebrow">{{ club.name }}</p>
+  <form action="/ask" method="get" role="search">
+    <input type="search" name="q" placeholder="Ask anything the club knows — “what did last year's Circuit Sprint cost?”" aria-label="Ask the club's memory" autofocus>
+    <button class="primary">Ask</button>
+  </form>
+  <div class="examples">Try:
+    <a href="/ask?q=What did last year's Circuit Sprint cost?">last year's Circuit Sprint cost</a>
+    <a href="/ask?q=What was the venue budget for Circuit Sprint 2026?">venue budget</a>
+    <a href="/ask?q=Who handles the registration portal?">who handles the portal</a>
+    <a href="/ask?q=Did we try a robotics workshop before?">did we try a workshop before</a>
+  </div>
+</section>
+
+<div class="cols">
+  <section>
+    <h2 class="section-title">What needs you</h2>
+    <ul class="list">
+      {% if h.reviews %}
+      <li><a href="/review"><strong>{{ h.reviews|length }} item{{ 's' if h.reviews|length != 1 }} to review</strong></a>
+        <div class="item-meta">{% set kinds = h.reviews|map(attribute='kind')|list %}
+          {% if 'conflict' in kinds %}<span>{{ kinds.count('conflict') }} disagreement{{ 's' if kinds.count('conflict') != 1 }}</span>{% endif %}
+          {% if 'money' in kinds %}<span>{{ kinds.count('money') }} money check{{ 's' if kinds.count('money') != 1 }}</span>{% endif %}
+          {% if 'deadline' in kinds %}<span>{{ kinds.count('deadline') }} deadline check{{ 's' if kinds.count('deadline') != 1 }}</span>{% endif %}
+          {% if 'quarantine' in kinds %}<span>{{ kinds.count('quarantine') }} from unknown senders</span>{% endif %}
+          <span>About {{ [1, (h.reviews|length / 4)|round(0, 'ceil')|int]|max }} min</span></div></li>
+      {% endif %}
+      {% for q in h.questions %}
+      <li><strong>{{ q.asker }} asked you:</strong> <span class="quote">{{ q.text }}</span>
+        <form method="post" action="/questions/{{ q.id }}/answer" class="stack" style="margin-top:.5rem">
+          <textarea name="text" required placeholder="Your answer becomes part of the memory, with you as the source." style="min-height:4rem"></textarea>
+          <div class="row"><select name="level" style="width:auto"><option value="club">Club — everyone</option><option value="team">Team</option><option value="core">Core</option></select><button class="primary small">Answer</button></div>
+        </form></li>
+      {% endfor %}
+      {% for f in h.tasks %}
+      <li class="task"><span class="what">{{ f.quote }}</span>{% if f.due_date %} <span class="due">due {{ f.due_date|d }}</span>{% endif %}
+        <div class="item-meta"><a href="/source/{{ f.source_id }}?p={{ f.passage_id }}#p{{ f.passage_id }}" data-ref="{{ f.source_id }}:{{ f.passage_id }}">{{ f.source_title }}</a>
+          {% if not f.task_confirmed %}<form method="post" action="/facts/{{ f.id }}/confirm-task" class="inline"><button class="small">Yes, this is mine</button></form>{% endif %}
+          <form method="post" action="/facts/{{ f.id }}/done" class="inline"><button class="small quiet">Mark done</button></form></div></li>
+      {% endfor %}
+      {% if not h.reviews and not h.questions and not h.tasks %}<li class="empty">Nothing waiting for you.</li>{% endif %}
+    </ul>
+
+    {% if h.upcoming %}
+    <h2 class="section-title" style="margin-top:2rem">Coming up</h2>
+    <ul class="list">
+      {% for f in h.upcoming %}
+      <li><strong>{{ (f.date_value or f.due_date)|d }}</strong> — {{ fact_label(f) }}{% if f.subject_name %}, <a href="/wiki/{{ f.subject_slug }}">{{ f.subject_name }}</a>{% endif %}
+        <div class="item-meta"><span class="quote">{{ f.quote[:140] }}</span> {{ m.ref(loop.index, f) }}</div></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <h2 class="section-title" style="margin-top:2rem">Quick capture</h2>
+    <form method="post" action="/capture" class="row"><input type="text" name="text" placeholder="One line: “Sai Decor confirmed 13 Feb setup at 7am”" required style="flex:1"><button>File it</button></form>
+  </section>
+
+  <section>
+    <h2 class="section-title">{{ h.changed_label }}</h2>
+    <ul class="list">
+      {% for f in h.changed %}
+      <li>
+        <div>{% if f.subject_name %}<a href="/wiki/{{ f.subject_slug }}"><strong>{{ f.subject_name }}</strong></a> · {% endif %}{{ fact_label(f) }}{% if f.value %}: <strong>{{ f.value }}</strong>{% endif %}</div>
+        <div class="quote small">{{ f.quote[:160] }}</div>
+        <div class="item-meta">{{ m.status(f.status) }} {{ m.level(f.level) }} <span>{{ f.attributed_to ~ ' said · ' if f.attributed_to }}{{ f.origin }}, {{ f.observed_at|d }}</span> {{ m.ref('src', f) }}</div>
+      </li>
+      {% else %}
+      <li class="empty">Nothing recorded yet. <a href="/sources">Connect a source or import old material.</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

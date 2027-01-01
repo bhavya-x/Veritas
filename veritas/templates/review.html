@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Review{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+<div class="page-head">
+  <p class="eyebrow">Review</p>
+  <h1>{% if items %}{{ items|length }} thing{{ 's' if items|length != 1 }} to check{% else %}All clear{% endif %}</h1>
+  <p>Routine things are filed automatically. Only disagreements, money, deadlines, unknown senders and doubtful readings come here.
+    Keys: <kbd>j</kbd>/<kbd>k</kbd> move, then the key shown on each button. <kbd>s</kbd> skips.</p>
+</div>
+{% if not allowed %}<p class="muted">Review is done by the core committee and team leads.</p>{% endif %}
+{% for r in items %}
+<section class="rv" data-review="{{ r.id }}" tabindex="-1">
+  <div class="row" style="justify-content:space-between"><span class="eyebrow" style="margin:0">{{ {'conflict':'Disagreement','money':'Money','deadline':'Deadlines','unsure':'Not sure','merge':'Same thing?','quarantine':'Unknown sender','instruction':'Ignored instruction'}[r.kind] }}</span>
+    <span class="small muted">{{ r.created_at|d }}</span></div>
+  <p class="why">{{ r.reason }}</p>
+  {% if r.kind == 'conflict' %}
+    <div class="sides">
+      {% for f in r.facts %}
+      <div class="side-box"><div class="small muted">{{ loop.index }}. {{ f.source_title }} · {{ f.observed_at|d }}{% if f.attributed_to %} · {{ f.attributed_to }} said{% elif f.said_by_name %} · {{ f.said_by_name }}{% endif %}</div>
+        <div class="v">{{ f.value }}</div><div class="quote small">{{ f.quote[:200] }}</div>
+        <a class="small" href="/source/{{ f.source_id }}?p={{ f.passage_id }}#p{{ f.passage_id }}" data-ref="{{ f.source_id }}:{{ f.passage_id }}">Open source</a></div>
+      {% endfor %}
+    </div>
+    <div class="keys">
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="first"><button data-key="1"><kbd>1</kbd> First is right</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="second"><button data-key="2"><kbd>2</kbd> Second is right</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="both"><button data-key="b"><kbd>b</kbd> Both are right, different things</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="skip"><button class="quiet" data-key="s">Skip</button></form>
+    </div>
+  {% elif r.kind in ('money', 'deadline') %}
+    <ul class="list" style="margin-bottom:.8rem">{% for f in r.group %}<li><strong>{{ fact_label(f) }}: {{ f.value or (f.due_date|d) }}</strong>{% if f.subject_name %} · {{ f.subject_name }}{% endif %}<div class="quote small">{{ f.quote[:180] }}</div></li>{% endfor %}</ul>
+    <div class="keys">
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="confirm"><button class="primary" data-key="c"><kbd>c</kbd> Correct</button></form>
+      <a class="btn" href="/source/{{ r.group[0].source_id }}" data-key="o"><kbd>o</kbd> Open the source</a>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="skip"><button class="quiet" data-key="s">Skip</button></form>
+    </div>
+  {% elif r.kind == 'unsure' %}
+    {% for f in r.facts %}<p class="quote">{{ f.quote }}</p>{% endfor %}
+    <div class="keys">
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="confirm"><button class="primary" data-key="c"><kbd>c</kbd> Keep it</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="discard"><button data-key="x"><kbd>x</kbd> Not a fact</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="skip"><button class="quiet" data-key="s">Skip</button></form>
+    </div>
+  {% elif r.kind == 'merge' %}
+    <div class="sides"><div class="side-box"><div class="v">{{ r.a.name }}</div><a class="small" href="/wiki/{{ r.a.slug }}">Page</a></div><div class="side-box"><div class="v">{{ r.b.name }}</div><a class="small" href="/wiki/{{ r.b.slug }}">Page</a></div></div>
+    <div class="keys">
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="merge"><button data-key="m"><kbd>m</kbd> Same — merge</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="different"><button data-key="x"><kbd>x</kbd> Different</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="skip"><button class="quiet" data-key="s">Skip</button></form>
+    </div>
+  {% elif r.kind == 'quarantine' %}
+    <div class="side-box" style="margin-bottom:.8rem"><div class="small muted">{{ r.source.author_name }} &lt;{{ r.source.author_email }}&gt; · {{ r.source.occurred_at|when }}</div><div style="white-space:pre-wrap">{{ r.source.body[:600] }}</div></div>
+    <div class="keys">
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="trust"><button data-key="t"><kbd>t</kbd> Trust this sender and file</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="accept"><button data-key="a"><kbd>a</kbd> File this one</button></form>
+      <form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="delete"><button class="danger" data-key="x"><kbd>x</kbd> Delete</button></form>
+    </div>
+  {% elif r.kind == 'instruction' %}
+    <div class="side-box" style="margin-bottom:.8rem;white-space:pre-wrap">{{ r.source.body[:400] }}</div>
+    <div class="keys"><form method="post" action="/review/{{ r.id }}"><input type="hidden" name="action" value="ack"><button data-key="c"><kbd>c</kbd> Noted</button></form>
+      <a class="btn" href="/source/{{ r.source.id }}">Open</a></div>
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}
