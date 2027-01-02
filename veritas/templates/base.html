@@ -29,6 +29,8 @@
         <p class="small muted" style="margin:0 0 .5rem">{{ real.name if real else v.name }}<br>{% for t, team in (real or v).posts %}{{ t }}{% if team %}, {{ team }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
         {% if real and (real.core or real.is_admin) %}<a href="/settings">Model and usage</a>{% endif %}
         <a href="/connect/extension">Browser panel</a>
+        <a href="/connect/ai">Your AI assistant</a>
+        <a href="/connect/telegram">Telegram</a>
         <form method="post" action="/theme"><input type="hidden" name="theme" value="{{ 'dark' if request.cookies.get('theme','auto') != 'dark' else 'light' }}"><button class="quiet small">{{ 'Dark' if request.cookies.get('theme','auto') != 'dark' else 'Light' }} theme</button></form>
         <form method="post" action="/signout"><button class="quiet small">Sign out</button></form>
       </div>

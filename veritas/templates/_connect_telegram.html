@@ -1,0 +1,27 @@
+<p class="lead serif" style="font-size:1.15rem">The bot reads the groups it is added to, answers questions in private or in a group, files quick captures and voice notes, and sends gentle reminders.</p>
+{% if not has_token %}<div class="notice warn small"><span class="tag sim">Simulated</span> No bot token is set on this server yet, so nothing reaches Telegram. Use the simulator below: messages go through the same code the real bot uses.</div>{% endif %}
+<h2>Set up (committee, once)</h2>
+<ol class="serif">
+  <li>In Telegram, talk to <strong>@BotFather</strong>: <code>/newbot</code>, pick a name like “Resonance memory”. Copy the token.</li>
+  <li>Still in BotFather: <code>/setprivacy</code> → your bot → <strong>Disable</strong>. Without this the bot only sees commands and replies in groups, not the conversation.</li>
+  <li>Give the token to whoever runs the server (<code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_BOT_USERNAME</code>). The server registers its webhook at <code>{{ base }}/hooks/telegram</code>.</li>
+  <li>Add the bot to the club's groups. Each group starts at level Club; the committee can raise it to Team or Core.</li>
+</ol>
+<h2>Link your own Telegram</h2>
+<p>So the bot knows who you are and answers with your access.</p>
+{% if tg_code %}<div class="notice">Open <a href="https://t.me/{{ bot or 'your_bot' }}?start={{ tg_code }}">t.me/{{ bot or 'your_bot' }}?start={{ tg_code }}</a> on your phone, or send <code>/start {{ tg_code }}</code> to the bot.</div>{% endif %}
+<form method="post" action="/connect/telegram/link"><button class="primary">Get my link</button></form>
+
+<h2 id="sim">Simulator <span class="tag sim">Simulated</span></h2>
+<p class="small muted">Try the bot as yourself. “Group” puts the message in a simulated group with every club member in it, juniors included, so the bot answers only what all of them may see and sends the rest to you privately.</p>
+<div class="card">
+  <div class="stack" style="max-height:420px;overflow:auto;margin-bottom:.8rem">
+    {% for o in outbox %}<div style="border-left:3px solid var(--rule-2);padding:.3rem .7rem;white-space:pre-wrap;font-size:.92rem"><span class="small muted">{{ 'Bot in the group' if o.chat_id == 'sim-group-members' else 'Bot, privately to you' }} · {{ o.created_at|when }}</span><br>{{ o.text }}</div>{% else %}<p class="small muted">No messages yet.</p>{% endfor %}
+  </div>
+  <form method="post" action="/connect/telegram/simulate" class="row">
+    <select name="chat" style="width:auto"><option value="private" {% if chat == 'private' %}selected{% endif %}>Private chat</option><option value="group" {% if chat == 'group' %}selected{% endif %}>Group (everyone)</option></select>
+    <input type="text" name="text" placeholder="/ask what did last year's Circuit Sprint cost?" style="flex:1" required>
+    <button class="primary">Send</button>
+  </form>
+  <p class="hint">In a group, start with <code>/ask</code>. In private, just ask, or send a line to file it.</p>
+</div>

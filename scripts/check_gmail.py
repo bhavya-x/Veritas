@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+import veritas.app  # noqa: E402,F401
 from veritas import api, db  # noqa: E402
 
 MOCK = """<!doctype html><html><body style="font:14px Arial;padding:30px;background:#f5f5f5">

@@ -1,0 +1,12 @@
+<p class="lead serif" style="font-size:1.15rem">Use the club's memory from Claude, ChatGPT or Antigravity. You sign in as yourself, so it sees only what you see.</p>
+<h2>Connect (remote MCP)</h2>
+<p>Add a custom connector / MCP server with this address:</p>
+<p><code style="font-size:1rem">{{ base }}/mcp</code></p>
+<ul class="facts">
+  <li><strong>Claude</strong> (web or desktop): Settings → Connectors → Add custom connector → paste the address. Claude opens a Veritas sign-in page; press Allow.</li>
+  <li><strong>ChatGPT</strong>: where your plan allows connectors, Settings → Connectors → Create → paste the address, authentication OAuth.</li>
+  <li><strong>Antigravity and other MCP clients</strong>: add a remote server with the address; they discover sign-in automatically.</li>
+</ul>
+<p>Tools it gets: <code>ask</code>, <code>search</code>, <code>open_page</code>, <code>my_tasks</code>, <code>add_note</code>. The server must be reachable over HTTPS from the assistant's company; a laptop on 127.0.0.1 will not work for hosted assistants.</p>
+<h2>No connector? Copy context</h2>
+<p>On any wiki page, press <em>Copy context</em> for a short dated brief filtered to your role, to paste into any free chatbot. Core material is left out unless you deliberately include it, with a warning.</p>

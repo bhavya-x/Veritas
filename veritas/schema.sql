@@ -294,3 +294,56 @@ create table if not exists api_tokens (
   created_at timestamptz not null default now(),
   last_used_at timestamptz
 );
+
+create table if not exists oauth_clients (
+  client_id text primary key,
+  name text not null,
+  redirect_uris jsonb not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists oauth_codes (
+  code_hash text primary key,
+  client_id text not null references oauth_clients(client_id) on delete cascade,
+  person_id int not null references people(id) on delete cascade,
+  redirect_uri text not null,
+  challenge text not null,
+  expires_at timestamptz not null
+);
+create table if not exists chat_groups (
+  id serial primary key,
+  channel text not null,            -- telegram | slack | discord
+  chat_id text not null,
+  title text,
+  level access_level not null default 'club',
+  team_id int references teams(id) on delete set null,
+  unique (channel, chat_id)
+);
+create table if not exists chat_members (
+  channel text not null,
+  chat_id text not null,
+  user_id text not null,            -- the platform's user id
+  person_id int references people(id) on delete cascade,
+  display text,
+  primary key (channel, chat_id, user_id)
+);
+create table if not exists chat_links (
+  channel text not null,
+  user_id text not null,
+  person_id int not null references people(id) on delete cascade,
+  primary key (channel, user_id)
+);
+create table if not exists outbox (
+  id bigserial primary key,
+  channel text not null,
+  chat_id text not null,
+  text text not null,
+  sent boolean not null default false,
+  error text,
+  created_at timestamptz not null default now()
+);
+create table if not exists reminders_sent (
+  fact_id int not null references facts(id) on delete cascade,
+  kind text not null,
+  sent_on date not null,
+  primary key (fact_id, kind, sent_on)
+);

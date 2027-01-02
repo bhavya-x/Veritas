@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Allow access{% endblock %}
+{% block body %}
+<div class="signin">
+  <p class="eyebrow">Connect an AI assistant</p>
+  <h1 style="font-size:1.8rem">Let “{{ client.name }}” use the club's memory as you?</h1>
+  <p>It will be able to search, answer with sources, open wiki pages, list your tasks and add notes — seeing exactly what <strong>{{ real.name }}</strong> ({{ real.role_label|lower }}) sees, nothing more.</p>
+  <p class="small muted">What you ask may be sent to that assistant's company. Core material reaches it only if you can see it. You can revoke this any time under Browser panel → tokens.</p>
+  <form method="post" action="/oauth/authorize" class="row">
+    {% for k in ['client_id', 'redirect_uri', 'code_challenge', 'state'] %}<input type="hidden" name="{{ k }}" value="{{ q.get(k, '') }}">{% endfor %}
+    <button class="primary" name="decision" value="allow">Allow</button>
+    <button name="decision" value="deny">Cancel</button>
+  </form>
+</div>
+{% endblock %}

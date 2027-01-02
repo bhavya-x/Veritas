@@ -10,6 +10,7 @@ os.environ.pop("GEMINI_API_KEY", None)
 
 import pytest  # noqa: E402
 
+import veritas.app  # noqa: E402,F401  (registers every route; import first to avoid cycles)
 from veritas import db, demo, jobs  # noqa: E402
 
 

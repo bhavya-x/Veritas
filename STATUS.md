@@ -25,6 +25,11 @@ Run: `./run.sh` → http://127.0.0.1:8000. Tests: `.venv/bin/python -m pytest -q
 - Gmail help (off until switched on; reads only the draft): type `??` for the value, its source and date, one click inserts it. Before sending, a quiet check holds the mail when a figure differs from the record, or a restricted figure is addressed to a member not cleared for it or to someone outside the club. Suggestions while typing are a separate switch, off by default.
 - Verified in Chromium on a mock compose window (`scripts/check_gmail.py`); not yet run inside real Gmail.
 
+## Works (stage 4)
+- Remote MCP server at `/mcp` (Streamable HTTP, JSON responses) with OAuth 2.1 + PKCE, dynamic client registration and protected-resource metadata; each person signs in as themselves (`/connect/ai`). Tools: ask, search, open_page, my_tasks, add_note.
+- Copy context: dated brief per page, filtered to the role; Core left out unless a core member deliberately includes it, with a warning.
+- Telegram bot (`veritas/telegram.py`): webhook with secret, member linking by one-time link, private answers as the member, group answers limited to what every member of the group may see (rest sent privately), group messages filed, quick capture, voice notes and photos queued for the model, /tasks, /askcommittee, daily reminders for confirmed tasks. Without a token, a labelled simulator on `/connect/telegram` runs the same code.
+
 ## Simulated
 - Club mail, Drive, Calendar, Telegram and Meetings cards in the demo are marked Simulated: demo items were filed as if they came that way.
 - Google sign-in is implemented but needs a client ID; the demo uses a labelled demo sign-in.

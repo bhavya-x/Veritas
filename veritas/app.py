@@ -60,6 +60,8 @@ def _startup():
     db.migrate()
     if os.environ.get("VERITAS_WORKER", "1") == "1":
         jobs.start_worker()
+        from .telegram import start_reminders
+        start_reminders()
 
 
 # ------------------------------------------------------------------ session and viewer
@@ -134,6 +136,8 @@ def demo_mode() -> bool:
 @app.get("/signin", response_class=HTMLResponse)
 def signin(request: Request, next: str = "/"):
     club = clubmod.club_row()
+    if next.startswith("/"):
+        request.session["next"] = next
     people = []
     if demo_mode():
         people = db.all("""select pe.id, pe.name, string_agg(p.title, ', ' order by p.role) as posts from people pe
@@ -185,10 +189,11 @@ def auth_callback(request: Request, code: str = "", state: str = ""):
     if not person:
         return render(request, "signin.html", {"people": [], "google": True, "next": "/", "needs_setup": False,
                                                "error": f"{info['email']} has not been invited. Ask your committee to add you."}, status=403)
+    nxt = request.session.get("next", "/")
     request.session.clear()
     request.session["pid"] = person["id"]
     _seen(person["id"])
-    return RedirectResponse("/", 303)
+    return RedirectResponse(nxt if nxt.startswith("/") else "/", 303)
 
 
 @app.post("/signout")
@@ -732,7 +737,11 @@ def connect_page(request: Request, kind: str):
     conns = {c["kind"]: c for c in db.all("select kind, secret, enabled, simulated, status, last_sync_at from connections")}
     base = os.environ.get("VERITAS_PUBLIC_URL") or str(request.base_url).rstrip("/")
     tokens = db.all("select id, kind, label, created_at, last_used_at from api_tokens where person_id = %s order by id desc", (real.person_id,))
+    outbox = db.all("""select o.* from outbox o where o.chat_id in (%s, 'sim-group-members') order by o.id desc limit 12""",
+                    (f"sim-{real.person_id}",)) if kind == "telegram" else []
     return render(request, "connect.html", {"kind": kind, "manage": manage, "conns": conns, "base": base, "tokens": tokens,
+                                            "outbox": outbox[::-1], "tg_code": request.session.pop("tg_code", None),
+                                            "has_token": bool(os.environ.get("TELEGRAM_BOT_TOKEN")), "chat": request.query_params.get("chat", "private"),
                                             "new_token": request.session.pop("new_token", None),
                                             "bot": os.environ.get("TELEGRAM_BOT_USERNAME")})
 
@@ -891,4 +900,4 @@ def healthz():
     return {"ok": True, "version": db.version()}
 
 
-from . import api, bridge  # noqa: E402,F401  (intake and API routes)
+from . import api, bridge, mcp, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)
