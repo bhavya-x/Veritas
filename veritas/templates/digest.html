@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Weekly digest{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:820px">
+  <p class="eyebrow">Weekly digest · since {{ d.since|d }}</p>
+  <h1>This week in the club</h1>
+  <p class="muted">Built for your post. Members who linked Telegram get theirs every Monday.</p>
+  {% if d.mine %}<h2>Yours</h2><ul class="facts">{% for f in d.mine %}<li>{{ f.quote }}{% if f.due_date %} <span class="said-by">· due {{ f.due_date|d }}</span>{% endif %}{{ m.ref('↗', f) }}</li>{% endfor %}</ul>{% endif %}
+  {% if d.coming %}<h2>Coming up</h2><ul class="facts">{% for f in d.coming %}<li><strong>{{ (f.due_date or f.date_value)|d }}</strong> — {{ f.quote }}{{ m.ref('↗', f) }}</li>{% endfor %}</ul>{% endif %}
+  {% for subj, fs in d.by_subject.items() %}<h2>{{ subj }}</h2><ul class="facts">{% for f in fs %}<li>{{ fact_label(f) }}{% if f.value %}: <strong>{{ f.value }}</strong>{% endif %} — {{ f.quote[:160] }}{{ m.ref('↗', f) }} {% if f.status == 'disputed' %}{{ m.status('disputed') }}{% endif %}</li>{% endfor %}</ul>{% endfor %}
+  {% if d.disputes %}<p><a href="/review">{{ d.disputes|length }} new disagreement{{ 's' if d.disputes|length != 1 }} to review</a></p>{% endif %}
+  {% if not d.mine and not d.coming and not d.by_subject %}<p class="empty">A quiet week.</p>{% endif %}
+  <details style="margin-top:2rem"><summary class="small muted">As sent on Telegram</summary><pre style="white-space:pre-wrap;font-size:.88rem">{{ text }}</pre></details>
+</div>
+{% endblock %}

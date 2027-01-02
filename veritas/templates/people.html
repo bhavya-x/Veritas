@@ -12,7 +12,9 @@
     <td>{% for t in p.current %}{{ t.title }}{% if t.team %} · {{ t.team }}{% endif %}<div class="small muted">since {{ t.starts }}</div>{% else %}<span class="muted">—</span>{% endfor %}</td>
     <td class="small">{{ p.role_label }}</td>
     <td class="small muted">{% for t in p.past[:2] %}{{ t.title }} ({{ t.starts[:4] }}–{{ (t.ends or '')[:4] }}){% if not loop.last %}, {% endif %}{% endfor %}</td>
-    {% if can_manage %}<td><form method="post" action="/view-as" class="inline"><input type="hidden" name="person_id" value="{{ p.id }}"><button class="small">View as</button></form></td>{% endif %}
+    {% if can_manage %}<td style="white-space:nowrap"><form method="post" action="/view-as" class="inline"><input type="hidden" name="person_id" value="{{ p.id }}"><button class="small">View as</button></form>
+      {% for t in p.current %}<a class="btn small quiet" href="/handover/{{ t.post_id }}">Handover pack</a>{% endfor %}
+      <a class="btn small quiet" href="/exit/{{ p.id }}">Exit interview</a></td>{% endif %}
   </tr>
   {% endfor %}
   </tbody>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Start here{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:820px">
+<article class="page">
+  <p class="eyebrow">New member start</p>
+  <h1>Welcome to {{ club.short_name }}, {{ v.name.split()[0] }}</h1>
+  <p class="lead">A fifteen-minute first read. Everything here links to the club's own records.</p>
+  <h2>1. Your team</h2>
+  {% for t in g.teams %}<p><a href="/wiki/{{ t.slug }}">{{ t.name }} team</a> — who is in it and what it runs.</p>{% else %}<p class="muted">You are not on a team yet.</p>{% endfor %}
+  <h2>2. Who to ask</h2>
+  <ul class="facts">{% for l in g.leads %}<li>{% if l.slug %}<a href="/wiki/{{ l.slug }}">{{ l.name }}</a>{% else %}{{ l.name }}{% endif %} <span class="said-by">· {{ l.title }}</span></li>{% endfor %}</ul>
+  <p class="small"><a href="/knows">Who knows what</a> finds the member who handled a subject.</p>
+  <h2>3. What's coming up</h2>
+  <ul class="facts">{% for x in g.upcoming %}<li><a href="/wiki/{{ x.e.slug }}">{{ x.e.name }}</a>{% if x.when %} <span class="said-by">· {{ x.when|d }}</span>{% endif %} · <a href="/playbook/{{ x.e.slug }}" class="small">playbook</a></li>{% else %}<li class="empty">Nothing scheduled yet.</li>{% endfor %}</ul>
+  <h2>4. How last year went</h2>
+  <ul class="facts">{% for x in g.past %}<li><a href="/wiki/{{ x.e.slug }}">{{ x.e.name }}</a>{% if x.when %} <span class="said-by">· {{ x.when|d }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% if g.guides %}<h2>5. How we do things</h2><ul class="facts">{% for p in g.guides %}<li><a href="/source/{{ p.source_id }}?p={{ p.id }}#p{{ p.id }}" data-ref="{{ p.source_id }}:{{ p.id }}">{{ p.source_title }}</a> <span class="said-by">· {{ p.text[:100] }}…</span></li>{% endfor %}</ul>{% endif %}
+  {% if g.names %}<h2>Names you'll hear</h2><table class="facts-table">{% for n in g.names %}<tr><th><a href="/wiki/{{ n.slug }}">{{ n.name }}</a></th><td><span class="said">{{ n.kind }} · also “{{ n.aka }}”</span></td></tr>{% endfor %}</table>{% endif %}
+</article>
+</div>
+{% endblock %}

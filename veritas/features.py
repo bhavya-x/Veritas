@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from . import db, memory
+from . import access, db, memory
 from .access import Viewer, strictest
 from .textutil import fmt_date, keywords
 
@@ -126,3 +126,168 @@ def past_attempts(v: Viewer, idea: str) -> list[dict]:
                 money = [g for s in page["sections"] if s["id"] == "money" for g in s["groups"]]
                 found.append({"e": e, "score": score, "summary": page["summary"], "lessons": lessons, "money": money[:4]})
     return sorted(found, key=lambda x: -x["score"])[:5]
+
+
+# ---------------------------------------------------------------- event playbook
+def _series(name: str) -> str:
+    import re
+    return re.sub(r"\s(19|20)\d{2}$", "", name).strip()
+
+
+def playbook(v: Viewer, slug: str) -> dict | None:
+    """From past editions: a timeline of what was done how many weeks before, and a checklist for the next one."""
+    e = memory.entity_by_slug(slug)
+    if not e or e["kind"] != "event" or not memory.entity_page(v, slug, via="playbook"):
+        return None
+    base = _series(e["name"])
+    editions = [x for x in memory.visible_entities(v, "event") if _series(x["name"]) == base]
+    refs, mark = memory._marker_list()
+
+    def event_date(eid):
+        f = memory.facts(v, "f.subject_id = %s and f.kind = 'date' and f.attribute = 'event date' and f.status <> 'replaced'", (eid,),
+                         order="f.observed_at desc", via="playbook", limit=1)
+        return f[0]["date_value"] if f else None
+    past, upcoming = [], None
+    today = date.today()
+    for ed in editions:
+        d = event_date(ed["id"])
+        if d and d < today:
+            past.append((ed, d))
+        elif d and (upcoming is None or d < upcoming[1]):
+            upcoming = (ed, d)
+    steps = []
+    for ed, d in past:
+        rows = memory.facts(v, """f.subject_id = %s and f.status <> 'replaced'
+                                  and f.kind in ('task', 'promise', 'decision', 'ask', 'date', 'amount')""", (ed["id"],), via="playbook")
+        for f in rows:
+            when = f["due_date"] or (f["date_value"] if f["kind"] == "date" and f["attribute"] != "event date" else None) or f["observed_at"].date()
+            weeks = (d - when).days // 7
+            if -2 <= weeks <= 20 and f["attribute"] != "event date":
+                steps.append({"weeks": weeks, "f": f, "n": mark(f), "edition": ed["name"]})
+    steps.sort(key=lambda x: (-x["weeks"], x["f"]["kind"] != "decision"))
+    grouped = {}
+    for s in steps:
+        label = "Event week" if s["weeks"] <= 0 else ("1 week before" if s["weeks"] == 1 else f"{s['weeks']} weeks before")
+        grouped.setdefault(label, []).append(s)
+    lessons = []
+    for ed, _ in past:
+        page = memory.entity_page(v, ed["slug"], via="playbook")
+        lessons += [x["f"] for s in page["sections"] if s["id"] == "lessons" for x in s["items"]]
+    checklist = []
+    seen = set()
+    for s in steps:
+        if s["f"]["kind"] in ("task", "decision", "ask"):
+            k = s["f"]["quote"][:60].lower()
+            if k not in seen:
+                seen.add(k)
+                target = (upcoming[1] - timedelta(weeks=max(s["weeks"], 0))) if upcoming else None
+                checklist.append({"text": s["f"]["quote"], "weeks": s["weeks"], "by": target, "owner": s["f"]["owner_name"], "n": s["n"], "f": s["f"]})
+    return {"e": e, "series": base, "past": past, "upcoming": upcoming, "timeline": grouped, "lessons": [{"f": f, "n": mark(f)} for f in lessons],
+            "checklist": checklist, "refs": refs}
+
+
+# ---------------------------------------------------------------- exit interview
+def exit_interview(v: Viewer, person_id: int) -> dict | None:
+    """Before a senior leaves: gaps in what they handled, as questions to ask them."""
+    person = db.one("select id, name from people where id = %s", (person_id,))
+    if not person:
+        return None
+    qs = []
+    open_tasks = memory.facts(v, "f.kind in ('task', 'promise') and f.owner_person_id = %s and not f.task_done and f.status <> 'replaced'",
+                              (person_id,), via="exit", limit=30)
+    for f in open_tasks:
+        qs.append({"q": f"Is this done, or who takes it over? “{f['quote'][:140]}”", "why": "Open task in your name", "f": f})
+    events = db.all(f"""select en.id, en.name, en.slug from entities en where en.kind = 'event' and exists (
+                          select 1 from facts f where f.subject_id = en.id and {access.fact_clause(v)}
+                          and (f.said_by_person_id = %s or f.owner_person_id = %s))""", (person_id, person_id))
+    for ev in events:
+        have = {f["attribute"] for f in memory.facts(v, "f.subject_id = %s and f.status <> 'replaced'", (ev["id"],), via="exit")}
+        kinds = {f["kind"] for f in memory.facts(v, "f.subject_id = %s", (ev["id"],), via="exit")}
+        if not any(a.startswith("total cost") for a in have) and (v.core or v.lead_teams):
+            qs.append({"q": f"What did {ev['name']} cost in total, and where is the final bill?", "why": "No total cost recorded"})
+        if not any(a.startswith("turnout") for a in have):
+            qs.append({"q": f"How many people came to {ev['name']}?", "why": "No turnout recorded"})
+        if "lesson" not in kinds:
+            qs.append({"q": f"What would you do differently for {ev['name']} next time?", "why": "No lessons recorded"})
+    disputes = memory.facts(v, "f.status = 'disputed' and (f.said_by_person_id = %s or exists (select 1 from sources s where s.id = f.source_id and s.author_person_id = %s))",
+                            (person_id, person_id), via="exit", limit=10)
+    seen = set()
+    for f in disputes:
+        if f["fact_key"] not in seen:
+            seen.add(f["fact_key"])
+            qs.append({"q": f"Which is right for the {f['attribute']} of {f['subject_name'] or 'this'}? The records disagree.", "why": "Disputed figure you were involved in", "f": f})
+    orgs = db.all("""select distinct en.name from sources s join fact_entities fe on fe.fact_id in (select id from facts where source_id = s.id)
+                     join entities en on en.id = fe.entity_id and en.kind in ('sponsor', 'vendor')
+                     where s.author_person_id = %s or lower(s.meta->>'to') like '%%' || (select lower(email) from people where id = %s) || '%%'""",
+                  (person_id, person_id))
+    for o in orgs:
+        qs.append({"q": f"Who is the best contact at {o['name']}, and is anything still owed either way?", "why": "You dealt with them"})
+    return {"person": person, "questions": qs[:20]}
+
+
+# ---------------------------------------------------------------- weekly digest
+def digest(v: Viewer, days: int = 7) -> dict:
+    since = date.today() - timedelta(days=days)
+    new = memory.facts(v, "f.created_at::date >= %s and f.kind in ('decision', 'amount', 'date', 'promise', 'turnout', 'lesson')",
+                       (since,), order="f.observed_at desc", via="digest", limit=40)
+    by_subject = {}
+    for f in new:
+        by_subject.setdefault(f["subject_name"] or "General", []).append(f)
+    disputes = memory.facts(v, "f.status = 'disputed' and f.created_at::date >= %s", (since,), via="digest", limit=20) if v.can_review() else []
+    coming = memory.facts(v, "coalesce(f.due_date, f.date_value) between current_date and current_date + 14 and f.status <> 'replaced' and not f.task_done",
+                          order="coalesce(f.due_date, f.date_value)", via="digest", limit=15)
+    mine = memory.facts(v, "f.kind in ('task', 'promise') and f.owner_person_id = %s and not f.task_done and f.status <> 'replaced' and (f.due_date is null or f.due_date >= current_date - 14)",
+                        (v.person_id,), order="f.due_date nulls last", via="digest", limit=10)
+    return {"since": since, "by_subject": by_subject, "disputes": disputes, "coming": coming, "mine": mine}
+
+
+def digest_text(v: Viewer, d: dict) -> str:
+    lines = [f"This week in the club — {fmt_date(date.today())}"]
+    if d["mine"]:
+        lines += ["", "Yours:"] + [f"• {f['quote'][:120]}" + (f" (due {fmt_date(f['due_date'])})" if f["due_date"] else "") for f in d["mine"]]
+    if d["coming"]:
+        lines += ["", "Coming up:"] + [f"• {fmt_date(f['due_date'] or f['date_value'])} — {f['quote'][:100]}" for f in d["coming"][:8]]
+    for subj, fs in list(d["by_subject"].items())[:6]:
+        lines += ["", f"{subj}:"] + [f"• {memory.fact_label(f)}{': ' + f['value'] if f['value'] else ''} — {f['source_title']}" for f in fs[:5]]
+    if d["disputes"]:
+        lines += ["", f"{len(d['disputes'])} new disagreement(s) to review."]
+    return "\n".join(lines)
+
+
+def send_weekly_digests() -> int:
+    """Mondays: one digest per linked member, built from what that member may see."""
+    from .telegram import send
+    n = 0
+    for row in db.all("select l.user_id, l.person_id from chat_links l where l.channel = 'telegram' and l.user_id not like 'sim-%%'"):
+        vv = viewer_for_id(row["person_id"])
+        if vv and vv.active:
+            send(row["user_id"], digest_text(vv, digest(vv)))
+            n += 1
+    return n
+
+
+def viewer_for_id(pid):
+    from .access import viewer_for
+    return viewer_for(pid)
+
+
+# ---------------------------------------------------------------- new member start
+def start_guide(v: Viewer) -> dict:
+    teams = db.all("select t.id, t.name, en.slug from teams t left join entities en on en.team_id = t.id where t.id = any(%s)", (list(v.teams),)) if v.teams else []
+    leads = db.all("""select distinct pe.name, en.slug, p.title from terms tm join posts p on p.id = tm.post_id join people pe on pe.id = tm.person_id
+                      left join entities en on en.person_id = pe.id
+                      where (p.role = 'core' or (p.role = 'lead' and p.team_id = any(%s))) and tm.starts_on <= current_date
+                        and (tm.ends_on is null or tm.ends_on >= current_date) order by p.title""", (list(v.teams) or [0],))
+    events = [e for e in memory.visible_entities(v, "event")]
+    today = date.today()
+    upcoming, past = [], []
+    for e in events:
+        page = memory.entity_page(v, e["slug"], via="start")
+        when = next((g["values"][0]["fact"]["date_value"] for k, g in page["summary"] if k == "When"), None) if page else None
+        (upcoming if when and when >= today else past).append({"e": e, "when": when, "page": page})
+    guides = memory.search_passages(v, "how we run handbook guide process timeline", limit=5, via="start")
+    names = db.all("""select en.name, en.slug, en.kind, string_agg(a.alias, ', ') as aka from entities en join aliases a on a.entity_id = en.id
+                      where en.merged_into is null and en.kind in ('sponsor', 'vendor', 'place', 'event') and a.norm <> lower(en.name)
+                      group by en.id order by en.kind, en.name""")
+    names = [n for n in names if access.entity_visible(v, db.one("select id from entities where slug = %s", (n["slug"],))["id"])]
+    return {"teams": teams, "leads": leads, "upcoming": upcoming, "past": past[:4], "guides": guides, "names": names}

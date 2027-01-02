@@ -175,7 +175,32 @@ def _same(a, b) -> bool:
     return norm(a["value"] or "") == norm(b["value"] or "")
 
 
-def entity_page(v: Viewer, slug: str, via="web") -> dict | None:
+def as_of(rows: list[dict], when) -> list[dict]:
+    """What the club knew on a past date: only facts recorded by then, with the statuses they had then."""
+    from datetime import datetime as _dt, time as _time, timezone as _tz
+    cutoff = _dt.combine(when, _time.max, tzinfo=_tz.utc)
+    kept = [dict(f) for f in rows if f["observed_at"] <= cutoff and f["created_at"] <= max(cutoff, f["created_at"])]
+    ids = {f["id"] for f in kept}
+    for f in kept:
+        if f["status"] == "replaced" and (f["replaced_by"] not in ids):
+            f["status"] = "new"
+        if f["confirmed_at"] and f["confirmed_at"] > cutoff:
+            f["confirmed_at"], f["confirmed_by"] = None, None
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for f in kept:
+        if f["status"] != "replaced":
+            groups[f["fact_key"]].append(f)
+    for key, fs in groups.items():
+        distinct = []
+        for f in fs:
+            if not any(_same(f, d) for d in distinct):
+                distinct.append(f)
+        for f in fs:
+            f["status"] = "disputed" if len(distinct) > 1 else ("confirmed" if f["confirmed_at"] else "new")
+    return kept
+
+
+def entity_page(v: Viewer, slug: str, via="web", when=None) -> dict | None:
     e = entity_by_slug(slug)
     if not e or not entity_visible(v, e["id"]):
         return None
@@ -184,6 +209,8 @@ def entity_page(v: Viewer, slug: str, via="web") -> dict | None:
         rows = facts(v, """(f.subject_id = %s or exists (select 1 from fact_entities fe where fe.fact_id = f.id and fe.entity_id = %s)
                             or (%s::int is not null and (f.owner_person_id = %s or f.said_by_person_id = %s)))""",
                      (e["id"], e["id"], e["person_id"], e["person_id"], e["person_id"]), order="f.observed_at, f.id", via=via)
+        if when:
+            rows = as_of(rows, when)
         refs, mark = _marker_list()
         own = [f for f in rows if f["subject_id"] == e["id"]] if e["kind"] == "event" else rows
         sections = []
@@ -259,7 +286,40 @@ def entity_page(v: Viewer, slug: str, via="web") -> dict | None:
                 "refs": refs, "sources": list(sources.values()), "history": history, "disputes": disputes, "aliases": aliases,
                 "posts": posts, "members": members, "owner_team": owner_team, "level": level, "lead": lead,
                 "last_at": last, "confirmed_at": confirmed, "fact_count": len(rows)}
-    return cached(("page", slug, v.signature()), build)
+    page = cached(("page", slug, v.signature(), str(when)), build)
+    if page and not when and e["kind"] in ("sponsor", "vendor"):
+        page = {**page, "dealings": dealings(v, e)}
+    if page and e["kind"] == "person" and e["person_id"]:
+        page = {**page, "knows": knows_about(v, e["person_id"])}
+    return page
+
+
+def dealings(v: Viewer, e: dict) -> dict:
+    """Sponsor and vendor memory: who spoke to whom, what was asked and promised, what is still owed."""
+    rows = facts(v, "(f.subject_id = %s or exists (select 1 from fact_entities fe where fe.fact_id = f.id and fe.entity_id = %s))",
+                 (e["id"], e["id"]), order="f.observed_at", via="sponsor")
+    src_ids = list({f["source_id"] for f in rows})
+    people = db.all("""select distinct on (pe.id) pe.id, pe.name, en.slug, s.title, s.occurred_at from sources s
+                       join people pe on lower(s.meta->>'to') like '%%' || lower(pe.email) || '%%'
+                                      or lower(s.meta->>'cc') like '%%' || lower(pe.email) || '%%' or pe.id = s.author_person_id
+                       left join entities en on en.person_id = pe.id
+                       where s.id = any(%s) and pe.email is not null
+                       order by pe.id, s.occurred_at desc""", (src_ids,)) if src_ids else []
+    refs, mark = _marker_list()
+    owed = [{"f": f, "n": mark(f)} for f in rows if f["status"] != "replaced" and (
+        ("pending" in f["attribute"]) or (f["kind"] == "promise" and f["attributed_to"] and not f["task_done"]))]
+    asked = [{"f": f, "n": mark(f)} for f in rows if f["kind"] == "ask" and f["status"] != "replaced"]
+    return {"people": people, "owed": owed, "asked": asked, "refs": refs}
+
+
+def knows_about(v: Viewer, person_id: int, limit=8) -> list[dict]:
+    """Who knows what: the subjects this person wrote or spoke about most, in material the viewer may see."""
+    return db.all(f"""select en.name, en.slug, en.kind, count(*) as n, max(f.observed_at) as last_at
+                      from facts f join entities en on en.id = f.subject_id
+                      where {fact_clause(v)} and (f.said_by_person_id = %s or f.owner_person_id = %s
+                             or exists (select 1 from sources s where s.id = f.source_id and s.author_person_id = %s))
+                        and en.person_id is distinct from %s
+                      group by en.id order by count(*) desc limit {int(limit)}""", (person_id, person_id, person_id, person_id))
 
 
 def _lead_sentence(e, summary, owner_team, orgs) -> str:

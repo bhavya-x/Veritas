@@ -36,6 +36,11 @@ Run: `./run.sh` → http://127.0.0.1:8000. Tests: `.venv/bin/python -m pytest -q
 - WhatsApp exports: repeated drops add only new messages (tested). Calendar: Apps Script and .ics files.
 - Slack: Events API with signature check, only invited channels, messages filed, mentions answered group-safe with the rest sent by DM. Discord: signed /ask interactions and a two-minute poller of channels the bot can see (a sleeping host can't keep Discord's websocket open). Both tested with signed or simulated events; not connected to real workspaces.
 
+## Works (stage 6)
+- Handover pack per post (open work, promises, money still open, deadlines, contacts, organisations, how last year went) — from People or after a handover.
+- Exit interview (`/exit/<person>`): gaps in what a senior handled (open tasks, events with no cost, turnout or lessons, disputed figures, vendor contacts) as questions; answers filed with them as the source; can be sent on Telegram.
+- Did we try this before (`/ideas`, or ask “did we ever…”), event playbook (`/playbook/<event>`: checklist with target dates counted back from the next edition, week-by-week of past editions, lessons), sponsor and vendor memory (who dealt with them, what they asked, what is still owed), promise tracker (`/tasks` + reminders), who knows what (`/knows` and “Knows about” on person pages), what changed (home) and weekly digest per role (`/digest`, Mondays on Telegram), time machine (`/time-machine`: a page as it stood on any date, side by side with today), new member start (`/start`).
+
 ## Simulated
 - Club mail, Drive, Calendar, Telegram and Meetings cards in the demo are marked Simulated: demo items were filed as if they came that way.
 - Google sign-in is implemented but needs a client ID; the demo uses a labelled demo sign-in.

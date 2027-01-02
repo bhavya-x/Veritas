@@ -12,6 +12,8 @@
     {% if page.lead %}<p class="lead">{{ page.lead }}</p>{% endif %}
     <p class="aka">Built from {{ page.fact_count }} fact{{ 's' if page.fact_count != 1 }} in {{ page.sources|length }} source{{ 's' if page.sources|length != 1 }}{% if page.last_at %} · latest {{ page.last_at|d }}{% endif %}{% if page.confirmed_at %} · last confirmed {{ page.confirmed_at|d }}{% endif %}
       {% if page.disputes %} · <strong style="color:var(--disputed)">{{ page.disputes }} disputed</strong>{% endif %} · <a href="/map/{{ e.slug }}">Connections</a>
+      {% if e.kind == 'event' %} · <a href="/playbook/{{ e.slug }}">Playbook</a> · <a href="/time-machine?slug={{ e.slug }}">Time machine</a>{% endif %}
+      {% if e.kind == 'person' and e.person_id and (real.core or real.person_id == e.person_id) %} · <a href="/exit/{{ e.person_id }}">Exit interview</a>{% endif %}
       · <button class="quiet small" data-copy-context="{{ e.slug }}">Copy context</button></p>
 
     {% if page.summary %}
@@ -26,6 +28,17 @@
     {% if page.posts %}
       <h2 id="posts">Posts</h2>
       <ul class="facts">{% for p in page.posts %}<li>{{ p.title }}{% if p.team %}, {{ p.team }} team{% endif %} <span class="said-by">· {{ p.starts_on|d }} – {{ p.ends_on|d if p.ends_on else 'now' }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if page.knows %}
+      <h2 id="knows">Knows about</h2>
+      <ul class="facts">{% for k in page.knows %}<li><a href="/wiki/{{ k.slug }}">{{ k.name }}</a> <span class="said-by">· {{ k.n }} record{{ 's' if k.n != 1 }}, latest {{ k.last_at|d }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if page.dealings %}{% set dl = page.dealings %}
+      <h2 id="dealings">Dealings</h2>
+      {% if dl.people %}<p>Who dealt with them: {% for p in dl.people %}{% if p.slug %}<a href="/wiki/{{ p.slug }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %} <span class="said-by">(last: {{ p.title }}, {{ p.occurred_at|d }})</span>{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+      {% if dl.asked %}<h3>What they asked for</h3><ul class="facts">{% for x in dl.asked %}<li>{{ x.f.quote }}{{ m.ref(x.n, x.f) }} <span class="said-by">· {{ x.f.observed_at|d }}</span></li>{% endfor %}</ul>{% endif %}
+      <h3>Still open</h3>
+      <ul class="facts">{% for x in dl.owed %}<li>{% if x.f.kind == 'promise' %}<span class="said-by">{{ x.f.attributed_to }} promised:</span> {% else %}<strong>{{ fact_label(x.f) }}: {{ x.f.value }}</strong> — {% endif %}{{ x.f.quote }}{{ m.ref(x.n, x.f) }}{% if x.f.due_date %} <span class="said-by">· due {{ x.f.due_date|d }}</span>{% endif %}</li>{% else %}<li class="empty">Nothing recorded as owed either way.</li>{% endfor %}</ul>
     {% endif %}
     {% if page.members %}
       <h2 id="members">Members</h2>
@@ -66,7 +79,20 @@
   <nav class="toc" aria-label="On this page">
     <p class="section-title">On this page</p>
     {% if page.posts %}<a href="#posts">Posts</a>{% endif %}
+    {% if page.knows %}
+      <h2 id="knows">Knows about</h2>
+      <ul class="facts">{% for k in page.knows %}<li><a href="/wiki/{{ k.slug }}">{{ k.name }}</a> <span class="said-by">· {{ k.n }} record{{ 's' if k.n != 1 }}, latest {{ k.last_at|d }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if page.dealings %}{% set dl = page.dealings %}
+      <h2 id="dealings">Dealings</h2>
+      {% if dl.people %}<p>Who dealt with them: {% for p in dl.people %}{% if p.slug %}<a href="/wiki/{{ p.slug }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %} <span class="said-by">(last: {{ p.title }}, {{ p.occurred_at|d }})</span>{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+      {% if dl.asked %}<h3>What they asked for</h3><ul class="facts">{% for x in dl.asked %}<li>{{ x.f.quote }}{{ m.ref(x.n, x.f) }} <span class="said-by">· {{ x.f.observed_at|d }}</span></li>{% endfor %}</ul>{% endif %}
+      <h3>Still open</h3>
+      <ul class="facts">{% for x in dl.owed %}<li>{% if x.f.kind == 'promise' %}<span class="said-by">{{ x.f.attributed_to }} promised:</span> {% else %}<strong>{{ fact_label(x.f) }}: {{ x.f.value }}</strong> — {% endif %}{{ x.f.quote }}{{ m.ref(x.n, x.f) }}{% if x.f.due_date %} <span class="said-by">· due {{ x.f.due_date|d }}</span>{% endif %}</li>{% else %}<li class="empty">Nothing recorded as owed either way.</li>{% endfor %}</ul>
+    {% endif %}
     {% if page.members %}<a href="#members">Members</a>{% endif %}
+    {% if page.knows %}<a href="#knows">Knows about</a>{% endif %}
+    {% if page.dealings %}<a href="#dealings">Dealings</a>{% endif %}
     {% for s in page.sections %}<a href="#{{ s.id }}">{{ s.title }}</a>{% endfor %}
     {% if page.events %}<a href="#events">Events</a>{% endif %}
     {% if page.people or page.orgs %}<a href="#involved">Who and where</a>{% endif %}

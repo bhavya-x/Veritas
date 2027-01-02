@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Playbook: {{ p.series }}{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:900px">
+<article class="page">
+  <p class="eyebrow">Event playbook</p>
+  <h1>{{ p.series }}</h1>
+  <p class="lead">Built from {{ p.past|length }} past edition{{ 's' if p.past|length != 1 }}{% for ed, d in p.past %}: <a href="/wiki/{{ ed.slug }}">{{ ed.name }}</a> ({{ d|d }}){% endfor %}.
+    {% if p.upcoming %} Next: <a href="/wiki/{{ p.upcoming[0].slug }}">{{ p.upcoming[0].name }}</a> on {{ p.upcoming[1]|d }} — target dates below count back from it.{% endif %}</p>
+
+  <h2>Checklist for the next one</h2>
+  <table class="facts-table">
+  {% for c in p.checklist %}<tr><th>{% if c.by %}by {{ c.by|d }}{% else %}{{ c.weeks }} wk before{% endif %}</th>
+    <td>{{ c.text }}{{ m.ref(c.n, c.f) }}{% if c.owner %} <span class="said">· last time {{ c.owner }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td class="empty">No tasks recorded from past editions.</td></tr>{% endfor %}
+  </table>
+
+  <h2>How it went, week by week</h2>
+  {% for label, steps in p.timeline.items() %}
+    <h3>{{ label }}</h3>
+    <ul class="facts">{% for s in steps %}<li>{% if s.f.kind == 'decision' %}<strong>Decided:</strong> {% elif s.f.kind == 'ask' %}<span class="said-by">{{ s.f.attributed_to }} asked:</span> {% elif s.f.kind == 'amount' %}<strong>{{ fact_label(s.f) }}: {{ s.f.value }}</strong> — {% endif %}{{ s.f.quote }}{{ m.ref(s.n, s.f) }}</li>{% endfor %}</ul>
+  {% else %}<p class="empty">No dated records from past editions.</p>{% endfor %}
+
+  {% if p.lessons %}<h2>Lessons</h2><ul class="facts">{% for x in p.lessons %}<li>{{ x.f.quote }}{{ m.ref(x.n, x.f) }}</li>{% endfor %}</ul>{% endif %}
+</article>
+</div>
+{% endblock %}

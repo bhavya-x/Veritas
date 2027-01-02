@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Time machine{% endblock %}
+{% block body %}
+<div class="page-head"><p class="eyebrow">Time machine</p><h1>What did the club know on a given day?</h1>
+<p>Pick a date and a page. You see the page as it stood then: only what had been recorded by that day, with the values and disagreements of that moment.</p></div>
+<form class="row" method="get" style="margin-bottom:1.5rem">
+  <input type="date" name="on" value="{{ on }}" style="width:auto" required>
+  <select name="slug" style="width:auto">{% for e in events %}<option value="{{ e.slug }}" {% if e.slug == slug %}selected{% endif %}>{{ e.name }}</option>{% endfor %}</select>
+  <button class="primary">Go back</button>
+</form>
+{% if page %}
+<div class="cols">
+  <section><p class="eyebrow">On {{ when|d }}</p>{% set pg = page %}{% include "_tm_page.html" %}</section>
+  <section><p class="eyebrow">Today</p>{% set pg = now %}{% include "_tm_page.html" %}</section>
+</div>
+{% elif when %}<p class="empty">Nothing about that had been recorded by {{ when|d }}.</p>{% endif %}
+{% endblock %}

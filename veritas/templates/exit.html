@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Exit interview: {{ x.person.name }}{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+  <p class="eyebrow">Exit interview</p>
+  <h1>Before {{ 'you hand' if is_self else x.person.name ~ ' hands' }} over</h1>
+  <p class="muted">Gaps in what {{ 'you' if is_self else 'they' }} handled, found from the records. Each answer is filed in the memory with {{ 'you' if is_self else x.person.name }} as the source. Long answers are easier as a voice note in <a href="/meetings">Meetings</a> or to the Telegram bot.</p>
+  {% if not is_self and linked %}<form method="post" action="/exit/{{ x.person.id }}/send"><button>Send these questions on Telegram</button></form>{% elif not is_self %}<p class="small muted">{{ x.person.name }} has not linked Telegram, so ask in person or share this page.</p>{% endif %}
+  {% for q in x.questions %}
+  <section class="rv">
+    <p class="eyebrow" style="margin:0">{{ q.why }}</p>
+    <p class="why">{{ q.q }}</p>
+    {% if q.f %}<p class="small muted">From {{ q.f.source_title }}, {{ q.f.observed_at|d }} · <a href="/source/{{ q.f.source_id }}?p={{ q.f.passage_id }}#p{{ q.f.passage_id }}" data-ref="{{ q.f.source_id }}:{{ q.f.passage_id }}">open</a></p>{% endif %}
+    <form method="post" action="/exit/{{ x.person.id }}/answer" class="stack"><input type="hidden" name="q" value="{{ q.q }}">
+      <textarea name="text" required style="min-height:4rem" placeholder="Answer"></textarea>
+      <div class="row"><select name="level" style="width:auto"><option value="club">Club</option><option value="team">Team</option><option value="core">Core</option></select><button class="small primary">File answer</button></div></form>
+  </section>
+  {% else %}<p class="empty">No gaps found. Everything {{ 'you' if is_self else 'they' }} handled is recorded.</p>{% endfor %}
+</div>
+{% endblock %}

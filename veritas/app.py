@@ -902,4 +902,4 @@ def healthz():
     return {"ok": True, "version": db.version()}
 
 
-from . import api, bridge, chats, mcp, meetings, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)
+from . import api, bridge, chats, club_features, mcp, meetings, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)

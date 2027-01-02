@@ -279,6 +279,13 @@ def start_reminders():
         while True:
             try:
                 remind_once()
+                today = date.today()
+                if today.weekday() == 0 and not db.one("select 1 from reminders_sent where kind = 'digest' and sent_on = %s", (today,)):
+                    from .features import send_weekly_digests
+                    send_weekly_digests()
+                    f = db.one("select id from facts limit 1")
+                    if f:
+                        db.run("insert into reminders_sent (fact_id, kind, sent_on) values (%s, 'digest', %s) on conflict do nothing", (f["id"], today))
             except Exception:
                 pass
             time.sleep(3600)

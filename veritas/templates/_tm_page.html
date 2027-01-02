@@ -1,0 +1,7 @@
+<div class="card">
+  <h2 style="margin-top:0;border:0;padding:0">{{ pg.entity.name }}</h2>
+  <p class="small muted">{{ pg.fact_count }} facts from {{ pg.sources|length }} sources</p>
+  {% if pg.summary %}<div class="glance">{% for k, g in pg.summary %}<div><div class="k">{{ k }}</div><div class="v">{% for val in g['values'] %}{{ val.fact.value }}{% if not loop.last %} / {% endif %}{% endfor %}</div>{% if g.disputed %}{{ m.status('disputed') }}{% endif %}</div>{% endfor %}</div>{% endif %}
+  {% for s in pg.sections if s.kind == 'values' %}<h3>{{ s.title }}</h3>{{ m.value_rows(s.groups, show_level=False) }}{% endfor %}
+  {% for s in pg.sections if s.id == 'decisions' %}<h3>Decisions</h3><ul class="facts">{% for x in s['items'] %}{{ m.fact_line(x) }}{% endfor %}</ul>{% endfor %}
+</div>
