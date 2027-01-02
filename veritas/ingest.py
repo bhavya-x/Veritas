@@ -121,7 +121,7 @@ def ingest(item: Item, connection_id: int, conn, index: Index | None = None) -> 
     masked_all += f
     instructions = find_instructions(full_text + "\n" + item.title)
 
-    fp = fingerprint(body if messages is None else "\n".join(m["text"] for m in messages))
+    fp = fingerprint(body if messages is None else "\n".join(f"{m.get('speaker') or ''}: {m['text']}" for m in messages))
     existing = None
     if item.external_id:
         existing = db.one("select * from sources where connection_id = %s and external_id = %s", (connection_id, item.external_id), conn=conn)
@@ -364,7 +364,7 @@ def _append_messages(existing, messages, item, conn, index, masked) -> dict:
                          org_kind=None, default_level=existing["level"], team_id=existing["team_id"] or conn_row["default_team_id"],
                          owner_id=existing["owner_id"], emails=emails, phones=phones, start_ordinal=max_ord + 1)
     db.run("update sources set body_hash = %s, received_at = now() where id = %s",
-           (fingerprint("\n".join(m["text"] for m in messages)), existing["id"]), conn=conn)
+           (fingerprint("\n".join(f"{m.get('speaker') or ''}: {m['text']}" for m in messages)), existing["id"]), conn=conn)
     db.bump(conn)
     return {"status": "appended", "source_id": existing["id"], **res, "skipped_messages": len(messages) - len(fresh)}
 

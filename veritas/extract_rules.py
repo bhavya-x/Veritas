@@ -304,7 +304,7 @@ def _task(s: str, sm: list[dict], speaker: dict | None, outsider: dict | None) -
         rel = s.lower().find(p["text"].lower())
         tail = s[rel + len(p["text"]):rel + len(p["text"]) + 60] if rel >= 0 else ""
         if re.match(r"(?i)\s+(?:will|to|shall|is going to|needs to|has to|should)\s+[a-z]", tail) or \
-           not re.search(r"(?i)\bka kaam\b", s) and re.search(r"(?i)^\s*(?:\w+\s){0,3}(dekh lega|dekh legi|karega|karegi|sambhalega|sambhalegi|kar lega|kar legi|bhejega|bhejegi|banayega|banayegi|बघेल|करेल)\b", tail):
+           not re.search(r"(?i)\bka kaam\b", s) and re.search(r"(?i)^\s*(?:\w+\s){0,5}(dekh lega|dekh legi|karega|karegi|sambhalega|sambhalegi|kar lega|kar legi|bhejega|bhejegi|banayega|banayegi|बघेल|करेल)\b", tail):
             return {"kind": "task", "attribute": "task", "owner_person_id": p["person_id"], "confidence": 0.75}
         if re.match(r"\s*,", tail) and re.search(r"(?i)\b(please|pls|plz|kar de|bhej de|पाठव|kar na|send|share|book|check)\b", s):
             return {"kind": "task", "attribute": "task", "owner_person_id": p["person_id"], "confidence": 0.65}
@@ -338,6 +338,10 @@ def discover(text: str, index: Index, ref: date) -> list[int]:
             created.append(eid)
     for m in ORG_RX.finditer(text):
         name = clean_org(m.group(1))
+        words = name.split()
+        while len(words) > 2 and (index.get(words[0]) or {}).get("kind") == "person":
+            words = words[1:]           # "Priya Kalyani Components": Priya is a member, not part of the name
+        name = " ".join(words)
         if len(name.split()) < 2 or name.split()[0].lower() in {"the", "our", "dear", "from", "with", "by", "hi"}:
             name = " ".join(name.split()[1:])
             if len(name.split()) < 2:

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Minutes: {{ mt.s.title }}{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+<article class="page">
+  <p class="eyebrow">Minutes · {{ mt.s.origin }}</p>
+  <h1>{{ mt.s.title }}</h1>
+  <p class="aka">{{ mt.s.occurred_at|when }} · {{ m.level(mt.level) }}{% if mt.hidden %} · {{ mt.hidden }} line{{ 's' if mt.hidden != 1 }} not shown to your post{% endif %}</p>
+  <p class="lead">Present: {% for sp, n in mt.speakers.items() %}{{ sp }}{% if not loop.last %}, {% endif %}{% endfor %}.{% if mt.topics %} Discussed: {% for t, slug in mt.topics.items() %}<a href="/wiki/{{ slug }}">{{ t }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+  {% if unnamed and (v.core or v.lead_teams) %}
+  <form method="post" action="/meetings/{{ mt.s.id }}/speakers" class="card" style="font-family:var(--sans);margin:1rem 0">
+    <p class="small" style="margin-top:0"><strong>Who was speaking?</strong> Naming them gives tasks the right owners.</p>
+    {% for sp in unnamed %}<div class="row" style="margin-bottom:.4rem"><span style="width:7rem">{{ sp }}</span>
+      <select name="spk_{{ sp }}" style="flex:1"><option value="">—</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>{% endfor %}
+    <button class="small primary">Save and read again</button>
+  </form>
+  {% endif %}
+  {% if mt.summary %}<p>{{ mt.summary }} <span class="tag plain">Model summary, figures checked against the transcript</span></p>{% endif %}
+
+  <h2>Decisions</h2>
+  <ul class="facts">{% for x in mt.decisions %}<li>{{ x.f.quote }}{{ m.ref(x.n, x.f) }}{% if x.f.said_by_name %} <span class="said-by">— {{ x.f.said_by_name }}</span>{% endif %}</li>{% else %}<li class="empty">No decisions recorded.</li>{% endfor %}</ul>
+
+  <h2>Tasks</h2>
+  <table class="facts-table">
+    {% for x in mt.tasks %}<tr><th>{{ x.f.owner_name or '—' }}</th><td>{{ x.f.quote }}{{ m.ref(x.n, x.f) }}{% if x.f.due_date %} <span class="said">· due {{ x.f.due_date|d }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td class="empty">No tasks recorded.</td></tr>{% endfor %}
+  </table>
+
+  {% if mt.money %}<h2>Figures mentioned</h2>{{ m.value_rows(mt.money) }}{% endif %}
+  {% if mt.dates %}<h2>Dates</h2><ul class="facts">{% for x in mt.dates %}<li><strong>{{ x.f.value }}</strong> — {{ x.f.quote }}{{ m.ref(x.n, x.f) }}</li>{% endfor %}</ul>{% endif %}
+  {% if mt.open_questions %}<h2>Left open</h2><ul class="facts">{% for q in mt.open_questions %}<li>{{ q.speaker }}: {{ q.text }}</li>{% endfor %}</ul>{% endif %}
+
+  <h2>Transcript</h2>
+  <div class="source-body">{% for p in mt.lines %}<div class="passage" id="p{{ p.id }}"><span class="spk">{{ p.speaker or '' }}</span><br>{{ p.text }}</div>{% endfor %}</div>
+</article>
+</div>
+{% endblock %}

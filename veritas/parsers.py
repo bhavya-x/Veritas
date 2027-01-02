@@ -245,7 +245,7 @@ def looks_like_transcript(text: str, filename: str) -> bool:
     speakers = []
     for l in lines:
         m = SPEAKER_LINE.match(l.strip())
-        if m and m.group(1).strip().lower() not in LABELS and all(w[:1].isupper() for w in m.group(1).split()):
+        if m and m.group(1).strip().lower() not in LABELS and all(w[:1].isupper() or w.isdigit() for w in m.group(1).split()):
             speakers.append(m.group(1).strip())
     hinted = any(w in filename.lower() for w in ("transcript", "minutes", "meeting", "call"))
     return len(speakers) >= 3 and len(set(speakers)) >= 2 and (len(speakers) / len(lines) >= 0.6 or hinted)

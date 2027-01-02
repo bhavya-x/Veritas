@@ -30,11 +30,11 @@ def save_upload(job_id: int, name: str, data: bytes) -> str:
     return str(p)
 
 
-def create_import(files: list[tuple[str, bytes]], person_id: int | None, connection_kind="bulk", live=False) -> int:
+def create_import(files: list[tuple[str, bytes]], person_id: int | None, connection_kind="bulk", live=False, team_id=None) -> int:
     job = db.one("insert into jobs (kind, payload, created_by, status) values ('import', '{}', %s, 'preparing') returning id", (person_id,))
     paths = [save_upload(job["id"], n, d) for n, d in files]
     db.run("update jobs set payload = %s, status = 'queued' where id = %s",
-           (db_json({"files": paths, "names": [n for n, _ in files], "connection": connection_kind, "live": live}), job["id"]))
+           (db_json({"files": paths, "names": [n for n, _ in files], "connection": connection_kind, "live": live, "team_id": team_id}), job["id"]))
     wake()
     return job["id"]
 
@@ -60,7 +60,7 @@ def _read_media(item: Item) -> Item:
                 item.body = llm.read_image("read photo", item.blob, item.mime or "image/jpeg")
                 item.kind = "image"
             else:
-                text = llm.transcribe(item.blob, item.mime or "audio/mp4")
+                text = normalise_transcript(llm.transcribe(item.blob, item.mime or "audio/mp4"))
                 from .parsers import looks_like_transcript, parse_transcript
                 if looks_like_transcript(text, "transcript"):
                     t = parse_transcript(text, item.title, item.occurred_at)
@@ -77,6 +77,16 @@ def _read_media(item: Item) -> Item:
     item.meta["awaiting_model"] = True
     item.blob = None
     return item
+
+
+import re as _re
+
+
+def normalise_transcript(text: str) -> str:
+    """Gemini labels speakers spk:0, spk:1 ...; make them 'Speaker 1:' lines the minutes reader understands."""
+    text = _re.sub(r"(?m)^\s*\[?spk:(\d+)\]?\s*[:\-]?\s*", lambda m: f"\nSpeaker {int(m.group(1)) + 1}: ", text)
+    text = _re.sub(r"(?m)^\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?\s+(?=Speaker)", "", text)
+    return "\n".join(l.strip() for l in text.splitlines() if l.strip())
 
 
 def run_import(job: dict) -> dict:
@@ -96,6 +106,7 @@ def run_import(job: dict) -> dict:
     kinds = Counter((job["summary"] or {}).get("kinds", {}))
     for i, item in enumerate(items[start:], start=start):
         item.live = payload.get("live", False)
+        item.team_id = item.team_id or payload.get("team_id")
         item = _read_media(item)
         if item.meta.get("error"):
             summary["unreadable"] += 1

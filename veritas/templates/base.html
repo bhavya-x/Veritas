@@ -19,6 +19,7 @@
       {% set items = [('/', 'Home'), ('/wiki', 'Wiki'), ('/timeline', 'Timeline'), ('/map', 'Connections')] %}
       {% for href, label in items %}<a href="{{ href }}" {% if (href == '/' and path == '/') or (href != '/' and path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
       <a href="/tasks" {% if path.startswith('/tasks') %}aria-current="page"{% endif %}>Tasks</a>
+      <a href="/meetings" {% if path.startswith('/meetings') %}aria-current="page"{% endif %}>Meetings</a>
       {% if v.can_review() %}<a href="/review" {% if path.startswith('/review') %}aria-current="page"{% endif %}>Review{% if counts.review %}<span class="count" aria-label="{{ counts.review }} waiting">{{ counts.review }}</span>{% endif %}</a>{% endif %}
       <a href="/sources" {% if path.startswith('/sources') or path.startswith('/import') %}aria-current="page"{% endif %}>Sources</a>
       <a href="/people" {% if path.startswith('/people') or path.startswith('/handover') %}aria-current="page"{% endif %}>People</a>

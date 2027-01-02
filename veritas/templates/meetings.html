@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Meetings{% endblock %}
+{% block body %}
+<div class="narrow" style="max-width:860px">
+  <div class="page-head"><p class="eyebrow">Meetings</p><h1>Minutes</h1>
+  <p>Meet transcripts arrive on their own where the club's Google edition makes them. Otherwise upload a recording or a phone voice note: it is transcribed with speakers separated, then turned into minutes, decisions and tasks.</p></div>
+  <form method="post" action="/meetings/upload" enctype="multipart/form-data" class="drop">
+    <p><strong>Upload a recording, voice note or transcript</strong></p>
+    <p class="small muted">Audio (.m4a, .mp3, .ogg, .wav, .webm) up to 15 minutes keeps speakers apart; longer recordings are transcribed without speaker labels. Transcripts as text or Word.</p>
+    <input type="file" name="files" multiple accept="audio/*,.txt,.vtt,.docx,.md">
+    <div style="margin-top:.8rem"><button class="primary">Upload</button></div>
+    {% if not model.configured %}<p class="small" style="margin-top:.6rem"><span class="tag sim">No model key</span> Recordings will wait until the club's Gemini key is added. Transcripts work now.</p>{% endif %}
+  </form>
+  {% if pending %}<h2>Waiting for the model</h2><ul class="facts">{% for p in pending %}<li><a href="/source/{{ p.id }}">{{ p.title }}</a> <span class="said-by">· {{ p.occurred_at|d }}</span></li>{% endfor %}</ul>{% endif %}
+  <h2>Meetings</h2>
+  <ul class="list">
+    {% for mt in meetings %}
+    <li><a href="/meetings/{{ mt.id }}"><strong>{{ mt.title }}</strong></a>
+      <div class="item-meta"><span>{{ mt.occurred_at|d }}</span><span>{{ mt.speakers }} speaker{{ 's' if mt.speakers != 1 }}, {{ mt.lines }} lines</span><span>{{ mt.origin }}</span>{{ m.level(mt.level) }}</div></li>
+    {% else %}<li class="empty">No meetings you may see yet.</li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

@@ -30,6 +30,12 @@ Run: `./run.sh` → http://127.0.0.1:8000. Tests: `.venv/bin/python -m pytest -q
 - Copy context: dated brief per page, filtered to the role; Core left out unless a core member deliberately includes it, with a warning.
 - Telegram bot (`veritas/telegram.py`): webhook with secret, member linking by one-time link, private answers as the member, group answers limited to what every member of the group may see (rest sent privately), group messages filed, quick capture, voice notes and photos queued for the model, /tasks, /askcommittee, daily reminders for confirmed tasks. Without a token, a labelled simulator on `/connect/telegram` runs the same code.
 
+## Works (stage 5)
+- Meetings (`/meetings`): Meet transcript docs arrive through the Apps Script; recordings and phone voice notes are uploaded (or sent to the Telegram bot), transcribed with Gemini Transcribe 1 with speakers separated (diarization up to 15 minutes per request), then turned into minutes: present, topics, decisions, tasks with owners and dates, figures, dates, open questions, transcript. “Who was speaking?” names speakers and re-reads the meeting so tasks get the right owners.
+- Demo recording `demo/live/Sprint 2027 planning call 2027-01-03.m4a` (34 s, English and Hindi, two macOS voices). The full pipeline is tested with a stand-in transcription; a real transcription needs the key.
+- WhatsApp exports: repeated drops add only new messages (tested). Calendar: Apps Script and .ics files.
+- Slack: Events API with signature check, only invited channels, messages filed, mentions answered group-safe with the rest sent by DM. Discord: signed /ask interactions and a two-minute poller of channels the bot can see (a sleeping host can't keep Discord's websocket open). Both tested with signed or simulated events; not connected to real workspaces.
+
 ## Simulated
 - Club mail, Drive, Calendar, Telegram and Meetings cards in the demo are marked Simulated: demo items were filed as if they came that way.
 - Google sign-in is implemented but needs a client ID; the demo uses a labelled demo sign-in.

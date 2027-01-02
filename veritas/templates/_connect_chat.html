@@ -1,1 +1,19 @@
-<p class="muted">Coming in the next stage.</p>
+{% if kind == 'slack' %}
+<p class="lead serif" style="font-size:1.15rem">The Slack app reads only channels it is invited to, files what is said there, and answers when mentioned — only what everyone in that channel may see, with the rest sent to the asker privately.</p>
+<ol class="serif">
+  <li>At <strong>api.slack.com/apps</strong> create an app from scratch in the club's workspace.</li>
+  <li>OAuth &amp; Permissions → Bot token scopes: <code>channels:history</code>, <code>groups:history</code>, <code>app_mentions:read</code>, <code>chat:write</code>, <code>im:write</code>, <code>users:read</code>, <code>users:read.email</code>, <code>channels:read</code>, <code>groups:read</code>. Install to the workspace.</li>
+  <li>Event Subscriptions → on → Request URL <code>{{ base }}/hooks/slack</code>. Subscribe to bot events <code>message.channels</code>, <code>message.groups</code>, <code>app_mention</code>.</li>
+  <li>Give the server <code>SLACK_BOT_TOKEN</code> and <code>SLACK_SIGNING_SECRET</code>. Then <code>/invite @YourApp</code> in each channel to read.</li>
+</ol>
+<p class="small muted">Members are matched by their Slack email to the member list. Unknown people in a channel mean nothing restricted is said there.</p>
+{% else %}
+<p class="lead serif" style="font-size:1.15rem">The Discord bot reads only channels it can see, files what is said there, and answers <code>/ask</code> with what everyone there may see.</p>
+<ol class="serif">
+  <li>At <strong>discord.com/developers/applications</strong> create an application, add a Bot, and switch on <em>Message Content Intent</em>.</li>
+  <li>Interactions Endpoint URL: <code>{{ base }}/hooks/discord</code>. Register a slash command <code>/ask</code> with one string option <code>question</code>.</li>
+  <li>Invite the bot with <em>View Channels</em>, <em>Read Message History</em> and <em>Send Messages</em>, only to the channels it should read.</li>
+  <li>Give the server <code>DISCORD_BOT_TOKEN</code> and <code>DISCORD_PUBLIC_KEY</code>.</li>
+</ol>
+<p class="small muted">Real limit: Discord delivers live messages only over a websocket, which a sleeping free host cannot hold open. Veritas reads new messages every two minutes instead, so messages appear with up to two minutes' delay. Discord accounts are linked to members by the member's Discord id (ask the admin), since Discord does not share emails.</p>
+{% endif %}

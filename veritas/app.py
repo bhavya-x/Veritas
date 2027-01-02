@@ -62,6 +62,8 @@ def _startup():
         jobs.start_worker()
         from .telegram import start_reminders
         start_reminders()
+        from .chats import start_discord_poller
+        start_discord_poller()
 
 
 # ------------------------------------------------------------------ session and viewer
@@ -900,4 +902,4 @@ def healthz():
     return {"ok": True, "version": db.version()}
 
 
-from . import api, bridge, mcp, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)
+from . import api, bridge, chats, mcp, meetings, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)
