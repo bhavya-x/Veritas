@@ -41,13 +41,28 @@ Run: `./run.sh` → http://127.0.0.1:8000. Tests: `.venv/bin/python -m pytest -q
 - Exit interview (`/exit/<person>`): gaps in what a senior handled (open tasks, events with no cost, turnout or lessons, disputed figures, vendor contacts) as questions; answers filed with them as the source; can be sent on Telegram.
 - Did we try this before (`/ideas`, or ask “did we ever…”), event playbook (`/playbook/<event>`: checklist with target dates counted back from the next edition, week-by-week of past editions, lessons), sponsor and vendor memory (who dealt with them, what they asked, what is still owed), promise tracker (`/tasks` + reminders), who knows what (`/knows` and “Knows about” on person pages), what changed (home) and weekly digest per role (`/digest`, Mondays on Telegram), time machine (`/time-machine`: a page as it stood on any date, side by side with today), new member start (`/start`).
 
-## Simulated
-- Club mail, Drive, Calendar, Telegram and Meetings cards in the demo are marked Simulated: demo items were filed as if they came that way.
-- Google sign-in is implemented but needs a client ID; the demo uses a labelled demo sign-in.
-- No Gemini key yet: the rule-based reader does all reading; model phrasing, photo reading and audio transcription wait.
+## Works (stage 7)
+- Install guide `docs/INSTALL.md`: laptop, free hosting (Render free web service + Neon free PostgreSQL, with the real limits), company server (`docker-compose.yml`: pgvector, app, nightly `pg_dump` kept 14 days). `render.yaml`, `.env.example`, `Dockerfile`.
+- Files (uploads, recordings, photos) are stored in PostgreSQL, because free hosts wipe their disk; removing a source deletes its recording too. The pool lets Neon scale to zero; the Apps Script ping keeps Render awake within its 750 hours.
+- Full export (`/export.zip`, core only): wiki as Markdown, every source, facts CSV, tables JSON. The Apps Script saves one to the club's Drive weekly and keeps eight.
+- Vector search: with a key, passages get Gemini embeddings (768 dimensions, HNSW index) and search merges them with full text, under the same access filter. Core is never embedded on the free tier.
+- Telegram webhook registers itself on start. 49 tests (`tests/`), GitHub Actions workflow `.github/workflows/tests.yml` with a pgvector service.
+
+## Simulated or untested
+- The demo club's Club mail, Drive, Calendar, Telegram and Meetings cards are marked Simulated.
+- Not run against real services yet (need credentials): Google sign-in, Apps Script in a real Google account, Gemini (answers phrasing, photo reading, transcription, embeddings), Telegram, Slack, Discord, hosted MCP clients, the extension inside real Gmail (tested on a mock compose window), the Docker image (Docker was not running on the build machine).
+- Scenario 6 uses a stand-in transcript for the demo recording until a key is added.
 
 ## Next
-Stage 2: Apps Script bridge for club mail, Drive, Sheets and Calendar; live quarantine flow. Then the Chrome panel, MCP server, Telegram bot.
+1. With the credentials below: deploy to Render + Neon, connect the club account, run the ten scenarios live.
+2. Tune the rule-based reader on the club's real material (it is tuned on the demo); with a paid key, add model extraction checked against exact quotes.
+3. Personal mailboxes (off by default, per-label, owner-only until shared) are designed in the access layer (Personal level) but have no connector yet.
 
 ## Needed from the owner
-See the list in the latest session message (Gemini key, club Google account, OAuth client, Telegram bot token, hosting accounts, real member list).
+1. Gemini API key, and whether the club will use the paid tier (real data) or free (dummy data only).
+2. The club's Google account (the club mail address) to install the Apps Script; the Drive folder IDs to watch; whether it is Workspace (Meet transcripts) or gmail.com.
+3. A Google Cloud OAuth client (Web) for sign-in, or permission to create one in the club account.
+4. Telegram bot token from @BotFather (privacy mode disabled) and the groups to add it to.
+5. Neon and Render accounts (or another host), and a domain if wanted.
+6. The real member list with posts, teams and terms; who is the technical admin.
+7. Optional: Slack or Discord admin access; one old WhatsApp export and a budget sheet to tune the reader.

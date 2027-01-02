@@ -17,7 +17,8 @@
  *
  * Quotas (consumer gmail.com account): triggers may run 90 minutes a day in total. A run that finds
  * nothing takes about a second, so a one-minute trigger uses roughly 25–40 minutes a day.
- * Drive and Calendar are checked every tenth run.
+ * Drive and Calendar are checked every tenth run. Once a week it saves a full export into a Drive folder
+ * named "Veritas backups" and keeps the last eight.
  */
 
 var MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
@@ -43,6 +44,7 @@ function sync() {
     props_().setProperty('RUNS', String(run));
     syncMail_();
     if (run % 10 === 0) { syncDrive_(); syncCalendar_(); }
+    if (run % 60 === 0) backupWeekly_();
   } finally {
     lock.releaseLock();
   }
@@ -170,4 +172,21 @@ function syncCalendar_() {
   });
   for (var i = 0; i < batch.length; i += BATCH) push_(batch.slice(i, i + BATCH));
   props_().setProperty('LAST_CAL', now.toISOString());
+}
+
+// ---------------------------------------------------------------- weekly backup into the club's Drive
+function backupWeekly_() {
+  var last = Number(cfg_('LAST_BACKUP', '0'));
+  if (Date.now() - last < 7 * 24 * 3600 * 1000) return;
+  var url = cfg_('VERITAS_URL', '').replace(/\/$/, '') + '/hooks/backup';
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + cfg_('VERITAS_TOKEN', '') } });
+  if (r.getResponseCode() !== 200) return;
+  var folders = DriveApp.getFoldersByName('Veritas backups');
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder('Veritas backups');
+  folder.createFile(r.getBlob().setName('veritas-' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd') + '.zip'));
+  var files = [], it = folder.getFiles();
+  while (it.hasNext()) files.push(it.next());
+  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  files.slice(8).forEach(function (f) { f.setTrashed(true); });     // keep the last eight weeks
+  props_().setProperty('LAST_BACKUP', String(Date.now()));
 }

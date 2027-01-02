@@ -17,22 +17,24 @@ from .ingest import Item, db_json, ingest
 from .parsers import parse_file
 
 VAR = Path(os.environ.get("VERITAS_VAR", Path(__file__).resolve().parent.parent / "var"))
-UPLOADS = VAR / "uploads"
-BLOBS = VAR / "blobs"
 
 
-def save_upload(job_id: int, name: str, data: bytes) -> str:
-    d = UPLOADS / str(job_id)
-    d.mkdir(parents=True, exist_ok=True)
-    safe = "".join(c if c.isalnum() or c in "._- " else "_" for c in Path(name).name)[:120] or "file"
-    p = d / safe
-    p.write_bytes(data)
-    return str(p)
+def save_file(name: str, data: bytes, mime: str | None = None) -> str:
+    """Files live in PostgreSQL, not on disk: free hosts wipe their disk whenever they sleep or redeploy."""
+    key = hashlib.sha256(data).hexdigest()
+    db.run("insert into files (key, name, mime, size, data) values (%s, %s, %s, %s, %s) on conflict (key) do nothing",
+           (key, name[:200], mime, len(data), data))
+    return key
+
+
+def load_file(key: str) -> bytes | None:
+    row = db.one("select data from files where key = %s", (key,))
+    return bytes(row["data"]) if row else None
 
 
 def create_import(files: list[tuple[str, bytes]], person_id: int | None, connection_kind="bulk", live=False, team_id=None) -> int:
     job = db.one("insert into jobs (kind, payload, created_by, status) values ('import', '{}', %s, 'preparing') returning id", (person_id,))
-    paths = [save_upload(job["id"], n, d) for n, d in files]
+    paths = [save_file(n, d) for n, d in files]
     db.run("update jobs set payload = %s, status = 'queued' where id = %s",
            (db_json({"files": paths, "names": [n for n, _ in files], "connection": connection_kind, "live": live, "team_id": team_id}), job["id"]))
     wake()
@@ -40,12 +42,7 @@ def create_import(files: list[tuple[str, bytes]], person_id: int | None, connect
 
 
 def _blob(data: bytes, mime: str | None) -> str:
-    BLOBS.mkdir(parents=True, exist_ok=True)
-    h = hashlib.sha256(data).hexdigest()
-    p = BLOBS / h
-    if not p.exists():
-        p.write_bytes(data)
-    return h
+    return save_file("media", data, mime)
 
 
 def _read_media(item: Item) -> Item:
@@ -71,6 +68,8 @@ def _read_media(item: Item) -> Item:
                 item.kind = "transcript"
             item.blob = None
             return item
+        except llm.QuotaHit:
+            raise                      # the whole import waits and resumes where it stopped
         except llm.ModelUnavailable as e:
             item.meta["model_error"] = str(e)
     item.body = ""
@@ -95,7 +94,7 @@ def run_import(job: dict) -> dict:
     items: list[Item] = []
     for path, name in zip(payload["files"], payload["names"]):
         try:
-            items.extend(parse_file(name, Path(path).read_bytes()))
+            items.extend(parse_file(name, load_file(path) or b""))
         except Exception as e:  # a broken file must not stop the rest
             items.append(Item(kind="note", title=name, origin="Bulk import", occurred_at=datetime.now(timezone.utc),
                               body="", meta={"error": f"Could not read: {e.__class__.__name__}"}))
@@ -174,14 +173,37 @@ def work_once() -> bool:
     return True
 
 
+def embed_pending(batch=50) -> int:
+    """Give passages a vector when a key exists. Only what the tier allows to leave is ever sent."""
+    if not llm.available():
+        return 0
+    allowed = ["club", "team"] if llm.settings()["tier"] == "free" else ["club", "team", "core"]
+    rows = db.all("""select pa.id, pa.text, pa.level from passages pa join sources s on s.id = pa.source_id
+                     where pa.embedding is null and pa.is_current and s.status = 'active' and pa.level::text = any(%s)
+                     order by pa.id limit %s""", (allowed, batch))
+    if not rows:
+        return 0
+    try:
+        vecs = llm.embed([r["text"] for r in rows], levels=[r["level"] for r in rows])
+    except llm.ModelUnavailable:
+        return 0
+    with db.tx() as c:
+        for r, vec in zip(rows, vecs):
+            c.execute("update passages set embedding = %s::vector where id = %s", ("[" + ",".join(f"{x:.6f}" for x in vec) + "]", r["id"]))
+    return len(rows)
+
+
 def start_worker():
     def loop():
         while True:
             try:
                 while work_once():
                     pass
+                while embed_pending():
+                    pass
             except Exception:
                 traceback.print_exc()
-            _event.wait(5)
+            # Sleep until woken by new work. The long fallback lets a free database scale to zero while idle.
+            _event.wait(int(os.environ.get("VERITAS_POLL_SECONDS", "1800")))
             _event.clear()
     threading.Thread(target=loop, daemon=True, name="veritas-worker").start()

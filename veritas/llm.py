@@ -182,3 +182,30 @@ def transcribe(data: bytes, mime: str, levels=("club",)) -> str:
 
 def now():
     return datetime.now(timezone.utc)
+
+
+EMBED_MODEL = "gemini-embedding-001"
+EMBED_DIM = 768
+
+
+def embed(texts: list[str], task: str = "RETRIEVAL_DOCUMENT", levels=("club",)) -> list[list[float]]:
+    """Vectors for semantic search. Same tier rules as everything else: Core never leaves on the free tier."""
+    if not texts or not may_send(levels):
+        raise ModelUnavailable("Not permitted")
+    _check()
+    s = settings()
+    if s["provider"] != "gemini":
+        raise ModelUnavailable("Embeddings are set up for Gemini only")
+    body = {"requests": [{"model": f"models/{EMBED_MODEL}", "content": {"parts": [{"text": t[:8000]}]}, "taskType": task,
+                          "outputDimensionality": EMBED_DIM} for t in texts]}
+    try:
+        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{EMBED_MODEL}:batchEmbedContents",
+                       headers={"x-goog-api-key": s["api_key"]}, json=body, timeout=60)
+    except httpx.HTTPError as e:
+        raise ModelUnavailable(str(e)) from e
+    if r.status_code == 429:
+        raise QuotaHit("Rate limit")
+    if r.status_code >= 400:
+        raise ModelUnavailable(f"Embedding error {r.status_code}")
+    _record(EMBED_MODEL, "embedding", sum(len(t) for t in texts) // 4, 0)
+    return [e["values"] for e in r.json().get("embeddings", [])]

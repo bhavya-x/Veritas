@@ -347,3 +347,13 @@ create table if not exists reminders_sent (
   sent_on date not null,
   primary key (fact_id, kind, sent_on)
 );
+
+create table if not exists files (
+  key text primary key,            -- sha256 of the content
+  name text not null,
+  mime text,
+  size int not null,
+  data bytea not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists passages_embedding on passages using hnsw (embedding vector_cosine_ops);

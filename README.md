@@ -1,16 +1,22 @@
 # Veritas — the club's shared memory
 
-Everything the club says, sends, writes and decides flows into one memory. It arranges itself into a readable wiki, answers questions with their sources, and shows each person only what their post allows.
+Everything the club says, sends, writes and decides flows into one memory without anyone uploading. It arranges itself into a readable wiki. Anyone can get an answer where they already are — the web app on their phone, a side panel in Gmail, the Telegram bot, a mail to the club address, or their own AI assistant — and sees only what their post allows. Every answer shows where it came from.
 
-## Try it locally (demo club, no accounts needed)
-
-Needs Python 3.12+ and PostgreSQL 16+ with the `pgvector` extension (macOS: `brew install postgresql@18 pgvector`).
+## Try it in two minutes
 
 ```sh
+brew install postgresql@18 pgvector      # or PostgreSQL 16+ with pgvector
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-./run.sh                      # starts a private PostgreSQL in ./var/pg and the app on http://127.0.0.1:8000
+./run.sh                                 # http://127.0.0.1:8000
 ```
 
-Open http://127.0.0.1:8000, choose **Open the demo club**, then sign in as different members to see how each post sees the club differently. Demo connections are labelled **Simulated** everywhere.
+Choose **Open the demo club**: Resonance, a college electronics club with a year of dummy mail, WhatsApp chats, a budget sheet, meeting transcripts and a calendar. Sign in as Aditi (treasurer), Tanvi (events lead) and Sneha (junior volunteer) and ask *“What did last year's Circuit Sprint cost?”* — each gets a different answer, and Sneha's is the same as if the figure did not exist.
 
-See `STATUS.md` for what works, what is simulated and what comes next.
+- `docs/INSTALL.md` — free hosting for a club (and its real limits), Docker for a company, backups.
+- `STATUS.md` — what works, what is simulated, what is next, what is needed.
+- `integrations/apps-script/` — the script that runs inside the club's Google account.
+- `extension/` — the Chrome side panel.
+
+## How it works
+
+Three layers in one PostgreSQL database: **sources** kept as received; **facts** read from them (amounts, dates, decisions, tasks, promises, contacts), each with its exact quote, date, status and access level; and **wiki pages** composed for each viewer from the facts they may see. Figures are always quoted from the source, never computed. A newer statement does not silently win: clear updates replace with history, contradictions are flagged for a person. Access is filtered in SQL before anything reaches a screen, a cache or a model.

@@ -283,6 +283,11 @@ table.data tr:hover td { background: var(--paper); }
   .map { grid-template-columns: 1fr 1fr; }
   .map .centre { grid-column: 1 / -1; grid-row: auto; position: static; }
   .rv .sides { grid-template-columns: 1fr; }
+  .answer { padding: 1rem; }
+  .answer .value { grid-template-columns: 1fr; }
+  .facts-table th { width: auto; display: block; border-top: 1px solid var(--rule); padding-bottom: 0; }
+  .facts-table td { display: block; border-top: 0; padding-top: .2rem; }
+  .banner-in { font-size: .82rem; }
   .who .role { display: none; }
   .mast-in { flex-wrap: wrap; gap: .5rem 1rem; padding: .55rem 1rem; }
   .nav { order: 3; flex-basis: 100%; }

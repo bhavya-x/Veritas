@@ -25,7 +25,9 @@ def pool() -> ConnectionPool:
     if _pool is None:
         import atexit
         atexit.register(_close)
-        _pool = ConnectionPool(DATABASE_URL, min_size=1, max_size=int(os.environ.get("DB_POOL", "8")),
+        # min_size 0 and a short idle time let a serverless database (Neon free) scale to zero between uses.
+        _pool = ConnectionPool(DATABASE_URL, min_size=int(os.environ.get("DB_POOL_MIN", "0")), max_size=int(os.environ.get("DB_POOL", "8")),
+                               max_idle=120,
                                kwargs={"row_factory": dict_row, "autocommit": False}, open=True)
     return _pool
 

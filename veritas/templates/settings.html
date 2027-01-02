@@ -27,6 +27,9 @@
     <div class="notice warn small"><strong>About the free tier:</strong> Google may use what is sent on the free tier to improve its products, and people may review it. Use it only with dummy data. On the free tier this app never sends Core or Personal material to the model; it stays stored and searchable here.</div>
   </div>
   {% if waiting %}<h2>Queue</h2><table class="data"><thead><tr><th>Job</th><th>Status</th><th>Note</th></tr></thead><tbody>{% for j in waiting %}<tr><td>#{{ j.id }}</td><td>{{ j.status }}</td><td class="small">{{ j.error or '' }}{% if j.status == 'waiting' %} · resumes {{ j.run_after|when }}{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  <h2>Export and backups</h2>
+  <p>A full export holds the wiki as Markdown, every source as received, all facts as CSV and the tables as JSON. The Apps Script bridge also saves one to the club's Drive (“Veritas backups”) every week and keeps eight.</p>
+  <p><a class="btn" href="/export.zip">Download a full export</a> <span class="small muted">Core committee only.</span></p>
   <h2>Usage</h2>
   <table class="data"><thead><tr><th>Day</th><th>Purpose</th><th>Model</th><th>Calls</th><th>Tokens in / out</th><th>Cost</th></tr></thead><tbody>
   {% for u in usage %}<tr><td>{{ u.day|d }}</td><td>{{ u.purpose }}</td><td class="small">{{ u.model }}</td><td>{{ u.calls }}</td><td>{{ u.inp }} / {{ u.outp }}</td><td>${{ '%.4f'|format(u.cost) }}</td></tr>{% else %}<tr><td colspan="6" class="empty">No model calls yet.</td></tr>{% endfor %}

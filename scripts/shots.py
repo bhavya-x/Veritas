@@ -10,7 +10,8 @@ import os; os.makedirs(out, exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch()
     for width, tag in ((1400, "desk"), (390, "phone")):
-        ctx = b.new_context(viewport={"width": width, "height": 900}, device_scale_factor=1)
+        ctx = b.new_context(viewport={"width": width, "height": 900}, device_scale_factor=1,
+                            color_scheme=os.environ.get("SCHEME", "light"))
         pg = ctx.new_page()
         pg.goto(BASE + "/signin")
         pg.locator("form[action='/signin/demo']", has_text=who).locator("button").click()

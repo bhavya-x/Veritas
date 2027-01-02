@@ -28,6 +28,8 @@ VAR.mkdir(parents=True, exist_ok=True)
 def _secret() -> str:
     if os.environ.get("VERITAS_SECRET"):
         return os.environ["VERITAS_SECRET"]
+    if os.environ.get("VERITAS_PUBLIC_URL", "").startswith("https://"):
+        raise RuntimeError("Set VERITAS_SECRET on a public server, or every restart signs everyone out.")
     p = VAR / "session.key"
     if not p.exists():
         p.write_text(pysecrets.token_urlsafe(48))
@@ -64,6 +66,23 @@ def _startup():
         start_reminders()
         from .chats import start_discord_poller
         start_discord_poller()
+    _register_telegram_webhook()
+
+
+def _register_telegram_webhook():
+    tok, base = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("VERITAS_PUBLIC_URL", "")
+    if not tok or not base.startswith("https://"):
+        return
+    secret = db.one("select secret from connections where kind = 'telegram'")
+    if not secret:
+        return
+    try:
+        httpx.post(f"https://api.telegram.org/bot{tok}/setWebhook", json={
+            "url": base.rstrip("/") + "/hooks/telegram", "secret_token": os.environ.get("TELEGRAM_WEBHOOK_SECRET") or secret["secret"],
+            "allowed_updates": ["message", "edited_message"]}, timeout=15)
+        db.run("update connections set status = 'connected', simulated = false, last_error = null where kind = 'telegram'")
+    except httpx.HTTPError as e:
+        db.run("update connections set last_error = %s where kind = 'telegram'", (str(e)[:200],))
 
 
 # ------------------------------------------------------------------ session and viewer
@@ -902,4 +921,4 @@ def healthz():
     return {"ok": True, "version": db.version()}
 
 
-from . import api, bridge, chats, club_features, mcp, meetings, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)
+from . import api, bridge, chats, club_features, export, mcp, meetings, telegram  # noqa: E402,F401  (intake, API, MCP and bot routes)

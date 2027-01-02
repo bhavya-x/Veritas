@@ -489,7 +489,10 @@ def forget_source(source_id: int, conn) -> dict:
     restored = [r["id"] for r in db.all("""select f.id from facts f join facts n on n.id = f.replaced_by
                                            where n.source_id = any(%s) and f.source_id <> all(%s)""", (ids, ids), conn=conn)]
     n_facts = db.one("select count(*) as n from facts where source_id = any(%s)", (ids,), conn=conn)["n"]
+    blobs = [r["k"] for r in db.all("select meta->>'blob' as k from sources where id = any(%s) and meta ? 'blob'", (ids,), conn=conn)]
     db.run("delete from sources where id = any(%s)", (ids,), conn=conn)
+    for k in blobs:     # the original recording or photo goes too, unless another source still uses it
+        db.run("delete from files where key = %s and not exists (select 1 from sources where meta->>'blob' = %s)", (k, k), conn=conn)
     if restored:
         db.run("update facts set status = 'new', replaced_by = null, replaced_note = null where id = any(%s)", (restored,), conn=conn)
     for k in keys:

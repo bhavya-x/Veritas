@@ -1,0 +1,27 @@
+# Free club hosting: this web service on Render (free) + a Neon free PostgreSQL (DATABASE_URL).
+# The Apps Script pings every minute, so the service stays awake within Render's 750 free hours a month.
+services:
+  - type: web
+    name: veritas
+    runtime: docker
+    plan: free
+    healthCheckPath: /hooks/ping
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: VERITAS_PUBLIC_URL
+        sync: false
+      - key: VERITAS_SECRET
+        generateValue: true
+      - key: VERITAS_HTTPS
+        value: "1"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false

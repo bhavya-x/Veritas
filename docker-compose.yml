@@ -1,0 +1,39 @@
+# A company server: PostgreSQL with pgvector, the app, and nightly database backups kept for 14 days.
+#   cp .env.example .env   (fill it in)
+#   docker compose up -d
+# Put it behind your HTTPS reverse proxy (Caddy, nginx, Traefik) and set VERITAS_PUBLIC_URL.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: veritas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: veritas
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veritas"]
+      interval: 5s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://veritas:${POSTGRES_PASSWORD}@db:5432/veritas
+      DB_POOL_MIN: "1"
+      VERITAS_POLL_SECONDS: "60"
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+  backup:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [./backups:/backups]
+    entrypoint: ["sh", "-c", "while true; do pg_dump -h db -U veritas -Fc veritas > /backups/veritas-$$(date +%F).dump && find /backups -name '*.dump' -mtime +14 -delete; sleep 86400; done"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  pgdata:

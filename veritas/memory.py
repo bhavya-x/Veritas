@@ -430,8 +430,29 @@ def search_passages(v: Viewer, q: str, limit=8, via="web", entity_ids=()) -> lis
                       where {passage_clause(v)} and pa.tsv @@ to_tsquery('simple', %s)
                       order by rank desc, s.occurred_at desc limit {int(limit) * 3}""", (tq, tq))
     rows = sorted(rows, key=lambda r: -r["rank"])[:limit]
+    rows = _with_vectors(v, q, rows, limit)
     log_core(v, via, "passage", rows)
     return rows
+
+
+def _with_vectors(v: Viewer, q: str, rows: list[dict], limit: int) -> list[dict]:
+    """Hybrid search: add passages that mean the same thing in other words. Filtered by access exactly like text search."""
+    from . import llm
+    if not llm.available():
+        return rows
+    try:
+        vec = llm.embed([q], task="RETRIEVAL_QUERY", levels=("club",))[0]
+    except llm.ModelUnavailable:
+        return rows
+    lit = "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
+    near = db.all(f"""select pa.*, s.title as source_title, s.origin, s.occurred_at as source_at, s.author_name, s.kind as source_kind,
+                             1 - (pa.embedding <=> %s::vector) as rank
+                      from passages pa join sources s on s.id = pa.source_id
+                      where {passage_clause(v)} and pa.embedding is not null
+                      order by pa.embedding <=> %s::vector limit {int(limit)}""", (lit, lit))
+    have = {r["id"] for r in rows}
+    merged = rows + [dict(n, rank=n["rank"] * 0.1) for n in near if n["id"] not in have and n["rank"] > 0.55]
+    return merged[:limit + 3]
 
 
 def answer(v: Viewer, q: str, via="web", use_model=True) -> dict:

@@ -1,0 +1,25 @@
+name: tests
+on:
+  push:
+    branches: [club/shared-memory]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: veritas
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: veritas_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U veritas" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://veritas@127.0.0.1:5432/veritas_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests
