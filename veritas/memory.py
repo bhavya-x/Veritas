@@ -472,6 +472,7 @@ def answer(v: Viewer, q: str, via="web", use_model=True) -> dict:
     want = "amount" if MONEY_Q.search(q) else "date" if WHEN_Q.search(q) else "turnout" if COUNT_Q.search(q) else \
         "who" if WHO_Q.search(q) else None
 
+    year = re.search(r"\b((?:19|20)\d{2})\b", q)
     candidates = []
     if want or cats:
         where = ["f.status <> 'replaced'"]
@@ -505,6 +506,10 @@ def answer(v: Viewer, q: str, via="web", use_model=True) -> dict:
                     score += 0.5
             if subject and f["subject_id"] == subject["id"]:
                 score += 2
+            if year and f["subject_name"]:
+                fy = re.search(r"((?:19|20)\d{2})$", f["subject_name"])
+                if fy:
+                    score += 3 if fy.group(1) == year.group(1) else -3
             if "advance" in attr and "advance" not in words:
                 score -= 1.5
             if ("pending" in attr or "per " in attr) and not ({"pending", "owed", "per", "plate"} & words):

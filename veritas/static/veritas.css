@@ -80,7 +80,9 @@ kbd { border: 1px solid var(--rule-2); border-bottom-width: 2px; border-radius: 
 .banner { background: var(--sunk); border-bottom: 1px solid var(--rule); font-size: .9rem; }
 .banner-in { max-width: 1240px; margin: 0 auto; padding: .45rem 1.25rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .banner.viewas { background: var(--ink); color: var(--paper); }
-.banner.viewas a, .banner.viewas button { color: var(--paper); }
+.banner.viewas a { color: var(--paper); }
+.banner.viewas button { background: transparent; color: var(--paper); border-color: var(--paper); }
+.banner.viewas button:hover { background: var(--paper); color: var(--ink); }
 
 main { max-width: 1240px; margin: 0 auto; padding: 1.75rem 1.25rem 5rem; }
 .narrow { max-width: 760px; }

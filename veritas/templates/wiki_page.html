@@ -85,7 +85,7 @@
     {% if page.events %}<a href="#events">Events</a>{% endif %}
     {% if page.people or page.orgs %}<a href="#involved">Who and where</a>{% endif %}
     <a href="#sources">Sources</a>
-    <p class="small muted" style="margin-top:1rem">This page shows what the {{ v.role_label|lower }} view includes. {{ m.level(page.level) }}</p>
+    <p class="small muted" style="margin-top:1rem">This page shows what {% if view_as %}{{ view_as.name }} and you may both see{% else %}the {{ v.role_label|lower }} view includes{% endif %}. {{ m.level(page.level) }}</p>
   </nav>
 </div>
 {% endblock %}
